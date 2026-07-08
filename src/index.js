@@ -1,5 +1,5 @@
-// 嘉 · 手作 —— Cloudflare Worker (D1 + 又拍云)
-// 零依赖：仅使用 Web Crypto 与 D1 绑定
+// 嘉 · 手作 —— Cloudflare Worker (D1 + R2)
+// 零依赖：仅使用 Web Crypto 与 D1 / R2 绑定
 
 const SALT = 'jia_studio_salt_v2';
 const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000; // 7 天
@@ -69,56 +69,15 @@ function enrichWork(w, full, mmap) {
   return { ...base, components, cost: round(cost), profit, margin };
 }
 
-// ---------------- 又拍云直传签名 ----------------
-function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
-async function md5hex(str) {
-  const d = await crypto.subtle.digest('MD5', new TextEncoder().encode(str));
-  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+// ---------------- R2 存储工具 ----------------
+// 图片经本 Worker 的 /img/ 路由读取（由服务端从 R2 取图转发），
+// 不依赖 r2.dev 公开访问，免备案、无跨域问题、与网站同域。
+function imgUrl(key) {
+  return '/img/' + String(key).replace(/^\//, '');
 }
-// 又拍云 FORM API 签名（旧版表单签名，前端直传标准方式）
-//   signature = MD5( base64(policy) + "&" + 文件密钥 )
-// 文件密钥 = 控制台「功能配置 → 存储管理 → 文件密钥」中设置的值（UPYUN_FORM_SECRET）
-async function upyunSign(env, ext, folder) {
-  const operator = env.UPYUN_OPERATOR, bucket = env.UPYUN_BUCKET,
-        domain = env.UPYUN_DOMAIN, formSecret = env.UPYUN_FORM_SECRET;
-  if (!operator || !bucket || !domain || !formSecret) {
-    return null; // 未配置文件密钥 → 由调用方降级为本地 dataURL
-  }
-  // 只允许上传到 works / materials 两个又拍云目录（防止任意路径写入）
-  const safe = (folder === 'materials') ? 'materials' : 'works';
-  const saveKey = '/' + safe + '/' + (crypto.randomUUID ? crypto.randomUUID() : newId('')) + (ext ? '.' + ext : '');
-  const policyObj = {
-    bucket,
-    'save-key': saveKey,
-    expiration: Math.floor(Date.now() / 1000) + 600,
-    'content-length-range': '0,10485760'
-  };
-  const policy = b64(JSON.stringify(policyObj));
-  const signature = await md5hex(policy + '&' + formSecret);
-  return { policy, signature, bucket, saveKey, uploadUrl: 'https://v0.api.upyun.com/' + bucket, fileUrl: domain.replace(/\/$/, '') + saveKey };
-}
-
-// 又拍云 REST API（文件管理：列目录 / 删除）
-// 签名：MD5( METHOD & PATH & DATE & CONTENT-LENGTH & MD5(password) )，头部 Authorization: UPYUN operator:signature
-async function upyunRest(env, method, path, { accept, body, contentType } = {}) {
-  const operator = env.UPYUN_OPERATOR, password = env.UPYUN_PASSWORD, bucket = env.UPYUN_BUCKET;
-  if (!operator || !password || !bucket) {
-    return { error: '又拍云 REST 凭据未配置（需 UPYUN_OPERATOR / UPYUN_PASSWORD / UPYUN_BUCKET）' };
-  }
-  const date = new Date().toUTCString();
-  const contentLength = body ? new TextEncoder().encode(body).length : 0;
-  const pwdMd5 = await md5hex(password);
-  const signStr = `${method}&${path}&${date}&${contentLength}&${pwdMd5}`;
-  const signature = await md5hex(signStr);
-  const headers = {
-    'Authorization': `UPYUN ${operator}:${signature}`,
-    'Date': date,
-    'Content-Length': String(contentLength)
-  };
-  if (accept) headers['Accept'] = accept;
-  if (contentType) headers['Content-Type'] = contentType;
-  const res = await fetch('https://v0.api.upyun.com' + path, { method, headers, body: body || undefined });
-  return { res };
+// 仅允许写入 works / materials 两个前缀，防止任意路径写入
+function safePrefix(folder) {
+  return (folder === 'materials') ? 'materials' : 'works';
 }
 
 // ---------------- 路由 ----------------
@@ -295,63 +254,42 @@ async function handleApi(req, env, url) {
     return json({ months: results, total: { qty: tot.qty, revenue: round(tot.revenue), cost: round(tot.cost), profit: round(tot.profit) } });
   }
 
+  // 图片上传：直接写入 R2（公开访问），返回公开 URL
   if (resource === 'upload' && method === 'POST') {
     const b = await getBody(req);
-    const ext = (b.fileName || '').split('.').pop() || '';
-    const sign = await upyunSign(env, ext, b.folder);
-    if (!sign) {
-      // 又拍云尚未配置：返回 configured:false，前端自动降级为本地 dataURL 存储
-      return json({ configured: false });
-    }
-    // 经 Worker 服务端用 REST API (PUT) 上传到又拍云，字节精确、无跨域问题
+    if (!b.data) return json({ error: '缺少图片数据' }, 400);
+    const ext = (b.fileName || '').split('.').pop() || 'png';
+    const safe = safePrefix(b.folder);
+    const key = safe + '/' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : newId('')) + '.' + ext;
     try {
-      if (!b.data) return json({ configured: false });
       const bin = Uint8Array.from(atob(b.data), c => c.charCodeAt(0));
-      const path = '/' + env.UPYUN_BUCKET + sign.saveKey;
-      const up = await upyunRest(env, 'PUT', path, { body: bin, contentType: b.mime || 'application/octet-stream' });
-      if (up.error) return json({ error: up.error }, 500);
-      if (!up.res.ok) {
-        const txt = await up.res.text();
-        return json({ error: '又拍云上传失败 (' + up.res.status + '): ' + txt.slice(0, 300) }, 502);
-      }
-      return json({ configured: true, fileUrl: sign.fileUrl });
+      await env.IMG.put(key, bin, { contentType: b.mime || 'application/octet-stream' });
+      return json({ configured: true, fileUrl: imgUrl(key) });
     } catch (e) {
-      return json({ error: '上传处理异常: ' + e.message }, 500);
+      return json({ error: 'R2 上传失败: ' + e.message }, 500);
     }
   }
 
-  // 又拍云文件管理（列目录 / 删除），需管理员登录
+  // R2 图片管理（列目录 / 删除），需管理员登录
   if (resource === 'upyun' && parts[1] === 'files') {
     if (method === 'GET') {
-      const folder = (url.searchParams.get('folder') || '/works').replace(/\/+$/, '') + '/';
-      const path = '/' + env.UPYUN_BUCKET + folder;
-      const r = await upyunRest(env, 'GET', path, { accept: 'application/json' });
-      if (r.error) return json({ error: r.error }, 500);
-      if (r.res.status === 404) {
-        // 目录不存在（又拍云对未创建/空目录返回 404），视为空目录而非错误
-        return json({ folder, files: [] });
-      }
-      if (!r.res.ok) return json({ error: '又拍云列目录失败 (' + r.res.status + ')', raw: await r.res.text() }, 502);
-      const data = await r.res.json().catch(() => ({ files: [] }));
-      const domain = (env.UPYUN_DOMAIN || '').replace(/\/$/, '');
-      const files = (data.files || []).map(f => ({
-        name: f.name,
-        url: domain + folder + f.name,
-        length: f.length,
-        type: f.type,
-        last_modified: f.last_modified
+      const folder = (url.searchParams.get('folder') || '/works').replace(/^\/+|\/+$/g, '') + '/';
+      const listed = await env.IMG.list({ prefix: folder });
+      const files = listed.objects.map(o => ({
+        name: o.key.split('/').pop(),
+        key: o.key,
+        url: imgUrl(o.key),
+        length: o.size,
+        last_modified: o.uploaded
       }));
       return json({ folder, files });
     }
     if (method === 'DELETE') {
       const b = await getBody(req);
-      let filePath = b.path;
-      if (!filePath) return json({ error: '缺少 path' }, 400);
-      if (!filePath.startsWith('/')) filePath = '/' + filePath;
-      const path = '/' + env.UPYUN_BUCKET + filePath;
-      const r = await upyunRest(env, 'DELETE', path);
-      if (r.error) return json({ error: r.error }, 500);
-      if (!r.res.ok) return json({ error: '又拍云删除失败 (' + r.res.status + ')', raw: await r.res.text() }, 502);
+      let key = b.path;
+      if (!key) return json({ error: '缺少 path' }, 400);
+      key = key.replace(/^\/+/, '');
+      await env.IMG.delete(key);
       return json({ ok: true });
     }
     return json({ error: '方法不允许' }, 405);
@@ -367,30 +305,27 @@ async function getWork(env, id) {
   return { work: enrichWork(w, true, mmap) };
 }
 
-// 图片代理：浏览器走自己的 HTTPS 域名 /img/...，由 Worker 服务端去又拍云取图转发
-// 解决「无备案域名时又拍云图片无法以 HTTPS 显示」的问题（一直用 upyun，无需备案）
-async function proxyUpyun(request, env, url) {
-  const sourceBase = env.UPYUN_SOURCE_URL || 'http://jiazuo-upyun.b0.aicdn.com';
-  const target = sourceBase + url.pathname.replace(/^\/img/, '') + url.search;
-  const upstream = await fetch(target);
-  if (!upstream.ok) return new Response('Not found', { status: upstream.status });
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers: {
-      'Content-Type': upstream.headers.get('Content-Type') || 'image/jpeg',
-      'Cache-Control': 'public, max-age=86400',
-      'Access-Control-Allow-Origin': '*'
-    }
-  });
+// 图片读取：/img/<key> 由 Worker 服务端从 R2 取图转发（与网站同域，免 r2.dev 公开访问）
+async function proxyR2(request, env, url) {
+  const key = url.pathname.replace(/^\/img\/?/, '');
+  if (!key) return new Response('Not found', { status: 404 });
+  const obj = await env.IMG.get(key);
+  if (!obj) return new Response('Not found', { status: 404 });
+  const headers = new Headers();
+  headers.set('Content-Type', (obj.httpMetadata && obj.httpMetadata.contentType) || 'application/octet-stream');
+  headers.set('Cache-Control', 'public, max-age=86400');
+  headers.set('Access-Control-Allow-Origin', '*');
+  return new Response(obj.body, { status: 200, headers });
 }
 
 // ---------------- 入口 ----------------
+// 图片经本 Worker 的 /img/ 路由从 R2 读取（免 r2.dev 公开访问、无跨域、与网站同域）
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith('/img/')) {
-        return await proxyUpyun(request, env, url);
+        return await proxyR2(request, env, url);
       }
       if (url.pathname.startsWith('/api/')) {
         return await handleApi(request, env, url);

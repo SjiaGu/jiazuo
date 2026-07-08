@@ -732,7 +732,7 @@
     <div class="section-title">
       <h2>图片管理</h2>
       <div class="deco"></div>
-      <p>浏览 / 删除又拍云存储空间中的图片</p>
+      <p>浏览 / 删除 R2 存储空间中的图片</p>
     </div>
     <div class="upyun-bar">
       <label style="font-size:13px;color:#6b5d50;">目录</label>
@@ -1167,8 +1167,7 @@
     if (url) { prev.src = url; prev.style.display = 'block'; }
     else { prev.src = ''; prev.style.display = 'none'; }
   }
-  // 统一图片上传：又拍云已配置则把图片发给后端代理上传到云端，
-  // 否则降级为本地 dataURL（配置后会自动走云端）
+  // 统一图片上传：把图片发给后端写入 R2，返回公开 URL；未配置 R2 时降级为本地 dataURL
   async function uploadImage(file, folder) {
     const dataUrl = await new Promise((res, rej) => {
       const fr = new FileReader();
@@ -1178,8 +1177,9 @@
     });
     const data = dataUrl.split(',')[1] || '';
     const cfg = await api('POST', '/api/upload', { fileName: file.name, folder, mime: file.type, data });
-    if (cfg.configured) return cfg.fileUrl;   // 后端已代理上传到又拍云
-    return dataUrl;                            // 未配置又拍云 → 降级本地 dataURL
+    // 后端已写入 R2 并返回公开 URL
+    if (cfg.configured) return cfg.fileUrl;
+    return dataUrl;                            // 未配置 R2 → 降级本地 dataURL
   }
   async function onWorkImageChange(e) {
     const file = e.target.files[0];
@@ -1208,7 +1208,7 @@
       grid.innerHTML = files.map(f => `
         <div class="upyun-card">
           <img src="${f.url}" alt="${esc(f.name)}" loading="lazy"
-               onerror="this.style.opacity=0.3;this.alt='图片地址暂不可访问（需配置域名）';">
+               onerror="this.style.opacity=0.3;this.alt='图片加载失败';">
           <div class="meta">${esc(f.name)}<br>${(f.length/1024).toFixed(1)} KB</div>
           <button class="del" onclick="deleteUpyun('${esc(data.folder + f.name)}')">🗑 删除</button>
         </div>`).join('');

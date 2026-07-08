@@ -13,10 +13,8 @@ database_id = "f3706783-e9f5-4d96-b8bb-7eb76ccee2d3"
 directory = "./public"
 binding = "ASSETS"
 
-# 又拍云（图片存储）非密环境变量：写在 toml 里，Git 部署时自动注入，避免被 wrangler deploy 清空
-# 密码类（UPYUN_PASSWORD / UPYUN_FORM_SECRET）属于 Secret，仍在 CF 控制台设置，不写进仓库
-[vars]
-UPYUN_OPERATOR = "drbin"
-UPYUN_BUCKET = "jiazuo-upyun"
-UPYUN_DOMAIN = "/img"
-UPYUN_SOURCE_URL = "https://jiazuo-upyun.b0.aicdn.com"
+# R2 图片存储桶（图片经 Worker 的 /img/ 路由读取，无需 r2.dev 公开访问）
+[[r2_buckets]]
+binding = "IMG"
+bucket_name = "jiazuo-images"
+preview_bucket_name = "img-r2-new"
