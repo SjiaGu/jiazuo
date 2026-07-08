@@ -39,19 +39,34 @@ async function getUser(env, token) {
 function newId(prefix) {
   return prefix + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 12) : Math.random().toString(36).slice(2, 14));
 }
+// 把作品/材料名转成可用于文件名的 slug（保留中文/字母/数字，截断，避免重名覆盖）
+function slugify(s) {
+  const cleaned = String(s || '').replace(/[^\p{L}\p{N}_-]+/gu, '').slice(0, 40);
+  return cleaned || 'img';
+}
 const round = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
+// 判断是否为“长度类”材料（绳 / 线等按长度计量，允许小数）
+const LENGTH_UNITS = ['米', '厘米', 'cm', 'mm', '毫米', '尺', '寸', '英尺', '码', 'm', 'inch', '公尺'];
+function isLengthMaterial(m) {
+  if (!m) return false;
+  if (/绳|线/.test(m.name || '')) return true;
+  const u = (m.unit || '').trim().toLowerCase();
+  return LENGTH_UNITS.includes(u);
+}
 // 计算作品成本/利润
 function enrichWork(w, full, mmap) {
   const comps = w.components ? JSON.parse(w.components) : [];
   let cost = 0;
   const components = comps.map(c => {
     const m = mmap[c.materialId];
-    const line = m ? m.unit_price * Number(c.qty) : 0;
+    let qty = Number(c.qty) || 0;
+    if (m && !isLengthMaterial(m)) qty = Math.round(qty); // 非绳线类按整数计算
+    const line = m ? m.unit_price * qty : 0;
     cost += line;
     return {
       materialName: m ? m.name : '未知材料',
-      qty: Number(c.qty),
+      qty,
       unit: m ? m.unit : '',
       cost: round(line)
     };
@@ -60,10 +75,14 @@ function enrichWork(w, full, mmap) {
   const profit = round(price - cost);
   const margin = price > 0 ? round((price - cost) / price * 100) : 0;
   const materialSummary = components.map(c => c.materialName.split(' ')[0]).join(' · ');
+  let images = [];
+  try { images = w.images ? JSON.parse(w.images) : []; } catch {}
+  if (!Array.isArray(images)) images = [];
+  if (!images.length && w.image_url) images = [w.image_url];
   const base = {
     id: w.id, name: w.name, emoji: w.emoji || '📿',
     gradient: w.gradient || 'linear-gradient(135deg,#c4b4a0,#d4c5b4)',
-    price, materialSummary, imageUrl: w.image_url || ''
+    price, materialSummary, imageUrl: w.image_url || '', images
   };
   if (!full) return base;
   return { ...base, components, cost: round(cost), profit, margin };
@@ -111,24 +130,43 @@ async function handleApi(req, env, url) {
   if (resource === 'works') {
     if (method === 'GET') {
       const full = !!user;
-      const { results: works } = await env.DB.prepare('SELECT * FROM works').all();
+      // 最新录入排最前
+      const { results: works } = await env.DB.prepare('SELECT * FROM works ORDER BY created_at DESC').all();
       const { results: mats } = await env.DB.prepare('SELECT * FROM materials').all();
       const mmap = {}; mats.forEach(m => mmap[m.id] = m);
-      return json({ works: works.map(w => enrichWork(w, full, mmap)) });
+      // 各作品累计售出数量
+      const { results: soldRows } = await env.DB.prepare('SELECT work_id, SUM(quantity) AS sold FROM sales GROUP BY work_id').all();
+      const soldMap = {}; soldRows.forEach(r => soldMap[r.work_id] = r.sold);
+      return json({ works: works.map(w => ({ ...enrichWork(w, full, mmap), sold: soldMap[w.id] || 0 })) });
     }
     if (!user) return json({ error: '未授权，请先登录' }, 401);
     if (method === 'POST') {
       const b = await getBody(req);
       if (!b.name) return json({ error: '作品名称必填' }, 400);
       const idw = newId('w');
+      const imgs = Array.isArray(b.images) ? b.images.filter(Boolean) : (b.imageUrl ? [b.imageUrl] : []);
+      const imageUrl = imgs[0] || null;
       await env.DB.prepare(
-        `INSERT INTO works (id, name, emoji, gradient, price, image_url, created_at, components)
-         VALUES (?,?,?,?,?,?,?,?)`
+        `INSERT INTO works (id, name, emoji, gradient, price, image_url, created_at, components, images)
+         VALUES (?,?,?,?,?,?,?,?,?)`
       ).bind(
         idw, b.name, b.emoji || '📿', b.gradient || 'linear-gradient(135deg,#c4b4a0,#d4c5b4)',
-        Number(b.price) || 0, b.imageUrl || null, Date.now(),
-        JSON.stringify((b.components || []).filter(c => c.materialId && Number(c.qty) > 0).map(c => ({ materialId: String(c.materialId), qty: Number(c.qty) })))
+        Number(b.price) || 0, imageUrl, Date.now(),
+        JSON.stringify((b.components || []).filter(c => c.materialId && Number(c.qty) > 0).map(c => ({ materialId: String(c.materialId), qty: Number(c.qty) }))),
+        JSON.stringify(imgs)
       ).run();
+      // 做成作品：立即扣减对应材料库存（材料已离开仓库，变成作品）
+      const comps = (b.components || []).filter(c => c.materialId && Number(c.qty) > 0);
+      if (comps.length) {
+        const { results: mats } = await env.DB.prepare('SELECT * FROM materials').all();
+        const mmap = {}; mats.forEach(m => mmap[m.id] = m);
+        for (const c of comps) {
+          const m = mmap[c.materialId];
+          let cq = Number(c.qty) || 0;
+          if (m && !isLengthMaterial(m)) cq = Math.round(cq);
+          if (cq > 0) await env.DB.prepare('UPDATE materials SET stock = MAX(0, stock - ?) WHERE id=?').bind(cq, c.materialId).run();
+        }
+      }
       return json(await getWork(env, idw), 201);
     }
     if (id) {
@@ -140,17 +178,32 @@ async function handleApi(req, env, url) {
         if (b.gradient !== undefined) { sets.push('gradient=?'); binds.push(b.gradient); }
         if (b.price !== undefined) { sets.push('price=?'); binds.push(Number(b.price) || 0); }
         if (b.imageUrl !== undefined) { sets.push('image_url=?'); binds.push(b.imageUrl || null); }
+        if (Array.isArray(b.images)) {
+          const imgs = b.images.filter(Boolean);
+          sets.push('images=?'); binds.push(JSON.stringify(imgs));
+          sets.push('image_url=?'); binds.push(imgs[0] || null);
+        }
         if (Array.isArray(b.components)) {
+          const newComps = b.components.filter(c => c.materialId && Number(c.qty) > 0).map(c => ({ materialId: String(c.materialId), qty: Number(c.qty) }));
           sets.push('components=?');
-          binds.push(JSON.stringify(b.components.filter(c => c.materialId && Number(c.qty) > 0).map(c => ({ materialId: String(c.materialId), qty: Number(c.qty) }))));
+          binds.push(JSON.stringify(newComps));
+          // 库存差额：旧配方回退、新配方扣减
+          const oldW = await env.DB.prepare('SELECT components FROM works WHERE id=?').bind(id).first();
+          const oldComps = JSON.parse((oldW && oldW.components) || '[]');
+          await syncStock(env, oldComps, newComps);
         }
         binds.push(id);
         await env.DB.prepare(`UPDATE works SET ${sets.join(',')} WHERE id=?`).bind(...binds).run();
         return json(await getWork(env, id));
       }
       if (method === 'DELETE') {
+        // 注意：删除作品不会自动回退库存。
+        // 若作品只是被“拆开”而非售出，应先将用料手动录入库存材料，再删除作品。
         await env.DB.prepare('DELETE FROM works WHERE id=?').bind(id).run();
-        return json({ ok: true });
+        return json({
+          ok: true,
+          warn: '删除成功。该作品的用料不会自动回到库存——若只是拆开而非已售出，请手动把用料重新录入「仓库材料」。'
+        });
       }
     }
     return json({ error: '方法不允许' }, 405);
@@ -162,16 +215,17 @@ async function handleApi(req, env, url) {
   if (resource === 'materials') {
     if (method === 'GET') {
       const { results } = await env.DB.prepare('SELECT * FROM materials').all();
-      return json({ materials: results });
+      const mats = results.map(m => ({ id: m.id, name: m.name, unit: m.unit, unitPrice: m.unit_price, stock: m.stock, imageUrl: m.image_url || '' }));
+      return json({ materials: mats });
     }
     if (method === 'POST') {
       const b = await getBody(req);
       if (!b.name) return json({ error: '材料名称必填' }, 400);
       const idm = newId('m');
-      await env.DB.prepare('INSERT INTO materials (id,name,unit,unit_price,stock) VALUES (?,?,?,?,?)')
-        .bind(idm, b.name, b.unit || '个', Number(b.unitPrice) || 0, Number(b.stock) || 0).run();
+      await env.DB.prepare('INSERT INTO materials (id,name,unit,unit_price,stock,image_url) VALUES (?,?,?,?,?,?)')
+        .bind(idm, b.name, b.unit || '个', Number(b.unitPrice) || 0, Number(b.stock) || 0, b.imageUrl || null).run();
       const row = await env.DB.prepare('SELECT * FROM materials WHERE id=?').bind(idm).first();
-      return json({ material: row }, 201);
+      return json({ material: { id: row.id, name: row.name, unit: row.unit, unitPrice: row.unit_price, stock: row.stock, imageUrl: row.image_url || '' } }, 201);
     }
     if (id) {
       if (method === 'PUT') {
@@ -181,10 +235,11 @@ async function handleApi(req, env, url) {
           const col = ['name', 'unit', 'unit_price', 'stock'][i];
           if (b[f] !== undefined) { sets.push(col + '=?'); binds.push(Number.isFinite(Number(b[f])) && ['unit_price', 'stock'].includes(col) ? Number(b[f]) : b[f]); }
         });
+        if (b.imageUrl !== undefined) { sets.push('image_url=?'); binds.push(b.imageUrl || null); }
         binds.push(id);
         await env.DB.prepare(`UPDATE materials SET ${sets.join(',')} WHERE id=?`).bind(...binds).run();
         const row = await env.DB.prepare('SELECT * FROM materials WHERE id=?').bind(id).first();
-        return json({ material: row });
+        return json({ material: { id: row.id, name: row.name, unit: row.unit, unitPrice: row.unit_price, stock: row.stock, imageUrl: row.image_url || '' } });
       }
       if (method === 'DELETE') {
         await env.DB.prepare('DELETE FROM materials WHERE id=?').bind(id).run();
@@ -209,12 +264,30 @@ async function handleApi(req, env, url) {
     });
   }
 
+  // 按配方明细同步库存：oldComps 为旧用料（回退加回），newComps 为新用料（扣减）
+  async function syncStock(env, oldComps, newComps) {
+    const { results: mats } = await env.DB.prepare('SELECT * FROM materials').all();
+    const mmap = {}; mats.forEach(m => mmap[m.id] = m);
+    const net = new Map();
+    for (const c of (oldComps || [])) net.set(String(c.materialId), (net.get(String(c.materialId)) || 0) - (Number(c.qty) || 0));
+    for (const c of (newComps || [])) net.set(String(c.materialId), (net.get(String(c.materialId)) || 0) + (Number(c.qty) || 0));
+    for (const [mid, v] of net) {
+      if (!v) continue;
+      const m = mmap[mid];
+      let amt = Math.abs(v);
+      if (m && !isLengthMaterial(m)) amt = Math.round(amt);
+      if (amt <= 0) continue;
+      const expr = v > 0 ? 'stock + ?' : 'MAX(0, stock - ?)';
+      await env.DB.prepare('UPDATE materials SET stock = ' + expr + ' WHERE id=?').bind(amt, mid).run();
+    }
+  }
+
   if (resource === 'sales') {
     if (method === 'GET') {
       const { results } = await env.DB.prepare(
         `SELECT s.*, w.name AS work_name, w.emoji AS work_emoji
          FROM sales s JOIN works w ON w.id=s.work_id
-         ORDER BY s.sold_at DESC LIMIT 50`
+         ORDER BY s.sold_at DESC LIMIT 6`
       ).all();
       return json({ sales: results });
     }
@@ -227,20 +300,51 @@ async function handleApi(req, env, url) {
       const e = enrichWork(w, true, mmap);
       const qty = Number(b.quantity) || 1;
       const sid = newId('s');
+      // 售出只记录销售流水与利润；库存已在“做成作品”时扣减，此处不再扣
       await env.DB.prepare('INSERT INTO sales (id, work_id, quantity, unit_price, unit_cost, sold_at) VALUES (?,?,?,?,?,?)')
         .bind(sid, w.id, qty, e.price, e.cost, Date.now()).run();
-      // 扣减库存
-      const comps = JSON.parse(w.components || '[]');
-      for (const c of comps) {
-        await env.DB.prepare('UPDATE materials SET stock = MAX(0, stock - ?) WHERE id=?')
-          .bind(Number(c.qty) * qty, c.materialId).run();
-      }
       return json({ ok: true, id: sid }, 201);
+    }
+    if (method === 'PUT' || method === 'DELETE') {
+      if (!user) return json({ error: '未授权,请先登录' }, 401);
+      if (!id) return json({ error: '缺少记录 ID' }, 400);
+      const sale = await env.DB.prepare('SELECT * FROM sales WHERE id=?').bind(id).first();
+      if (!sale) return json({ error: '售出记录不存在' }, 404);
+      if (method === 'DELETE') {
+        // 删除售出记录只删除销售流水，不影响库存（库存在做成作品时已扣）
+        await env.DB.prepare('DELETE FROM sales WHERE id=?').bind(id).run();
+        return json({ ok: true });
+      }
+      // PUT：仅修改数量 / 单价 / 成本等销售明细，不动库存
+      const b = await getBody(req);
+      const newQty = b.quantity !== undefined ? Math.max(1, Number(b.quantity) || 0) : sale.quantity;
+      if (newQty <= 0) return json({ error: '数量必须大于 0' }, 400);
+      const newPrice = b.unit_price !== undefined ? (Number(b.unit_price) || 0) : sale.unit_price;
+      const newCost = b.unit_cost !== undefined ? (Number(b.unit_cost) || 0) : sale.unit_cost;
+      await env.DB.prepare('UPDATE sales SET quantity=?, unit_price=?, unit_cost=? WHERE id=?')
+        .bind(newQty, newPrice, newCost, id).run();
+      return json({ ok: true });
     }
     return json({ error: '方法不允许' }, 405);
   }
 
   if (resource === 'months' && method === 'GET') {
+    // 点击某月份：返回该月全部售出明细
+    if (id) {
+      const { results } = await env.DB.prepare(
+        `SELECT s.id, s.work_id, s.quantity, s.unit_price, s.unit_cost, s.sold_at,
+                w.name AS work_name, w.emoji AS work_emoji
+         FROM sales s JOIN works w ON w.id=s.work_id
+         WHERE strftime('%Y-%m', datetime(sold_at/1000,'unixepoch','localtime'))=?
+         ORDER BY s.sold_at DESC`
+      ).bind(id).all();
+      const items = results.map(s => ({
+        id: s.id, workId: s.work_id, workName: s.work_name, emoji: s.work_emoji,
+        quantity: s.quantity, unitPrice: s.unit_price, unitCost: s.unit_cost,
+        profit: round((s.unit_price - s.unit_cost) * s.quantity), soldAt: s.sold_at
+      }));
+      return json({ month: id, items });
+    }
     const { results } = await env.DB.prepare(
       `SELECT strftime('%Y-%m', datetime(sold_at/1000,'unixepoch','localtime')) AS month,
               SUM(quantity) AS qty,
@@ -260,7 +364,9 @@ async function handleApi(req, env, url) {
     if (!b.data) return json({ error: '缺少图片数据' }, 400);
     const ext = (b.fileName || '').split('.').pop() || 'png';
     const safe = safePrefix(b.folder);
-    const key = safe + '/' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : newId('')) + '.' + ext;
+    const base = b.name ? slugify(b.name) : (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : newId(''));
+    const suffix = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : newId('')).slice(0, 4);
+    const key = safe + '/' + base + '_' + suffix + '.' + ext;
     try {
       const bin = Uint8Array.from(atob(b.data), c => c.charCodeAt(0));
       await env.IMG.put(key, bin, { contentType: b.mime || 'application/octet-stream' });
@@ -307,8 +413,11 @@ async function getWork(env, id) {
 
 // 图片读取：/img/<key> 由 Worker 服务端从 R2 取图转发（与网站同域，免 r2.dev 公开访问）
 async function proxyR2(request, env, url) {
-  const key = url.pathname.replace(/^\/img\/?/, '');
+  // 注意：WHATWG URL 的 pathname 会对非 ASCII（如中文）重新做百分号编码，
+  // 需 decodeURIComponent 还原，否则与 R2 中存储的解码 key 对不上而 404。
+  let key = url.pathname.replace(/^\/img\/?/, '');
   if (!key) return new Response('Not found', { status: 404 });
+  try { key = decodeURIComponent(key); } catch {}
   const obj = await env.IMG.get(key);
   if (!obj) return new Response('Not found', { status: 404 });
   const headers = new Headers();

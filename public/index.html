@@ -239,6 +239,13 @@
     color: #8b7a6b;
     font-weight: 500;
   }
+  .work-info .sold-badge {
+    display: inline-block;
+    font-size: 12px;
+    color: #c06a5a;
+    margin-top: 6px;
+    font-weight: 600;
+  }
   .admin-actions {
     margin-top: 10px;
     display: flex;
@@ -383,6 +390,30 @@
     margin-bottom: 8px;
   }
   .calc-hint, .modal-hint { font-size: 13px; color: #b0a090; margin-bottom: 20px; }
+  .modal-warn {
+    margin: 6px 0 18px;
+    padding: 10px 14px;
+    background: #fff4ec;
+    border: 1px solid #f3d4c2;
+    border-radius: 10px;
+    color: #c06a4a;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px; }
+  .modal-actions button { padding: 9px 20px; border-radius: 10px; font-size: 14px; cursor: pointer; border: none; }
+  .btn-cancel { background: #f1ece6; color: #8b7a6b; }
+  .btn-cancel:hover { background: #e8e1d9; }
+  .btn-save { background: #c98a6b; color: #fff; }
+  .btn-save:hover { background: #b97a5b; }
+  .row-act { white-space: nowrap; }
+  .mini-btn {
+    border: 1px solid #e0d6cc; background: #fff; color: #8b7a6b;
+    border-radius: 6px; padding: 3px 10px; font-size: 12px; cursor: pointer; margin-right: 6px;
+  }
+  .mini-btn:hover { background: #faf3ec; }
+  .mini-btn.del { color: #c06a5a; border-color: #f0cfc4; }
+  .mini-btn.del:hover { background: #fdeee9; }
   .calc-field {
     display: flex;
     align-items: center;
@@ -570,6 +601,14 @@
   .report-table th { color: #b0a090; font-weight: 600; font-size: 12px; letter-spacing: 1px; }
   .report-table td.profit { color: #5a8f6a; font-weight: 600; }
   .report-table tbody tr:hover { background: #faf7f3; }
+  .month-row { cursor: pointer; }
+  .month-row:hover { background: #faf3ec; }
+  .month-row td:first-child { color: #6b5d50; font-weight: 600; }
+  .back-btn {
+    margin-left: 10px; border: 1px solid #e0d6cc; background: #fff; color: #8b7a6b;
+    border-radius: 8px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  }
+  .back-btn:hover { background: #faf7f3; }
 
   /* 管理员专属按钮（默认隐藏，登录后显示） */
   .admin-only-btn { display: none; }
@@ -585,9 +624,23 @@
   .upyun-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
   .upyun-card img { width: 100%; height: 140px; object-fit: cover; display: block; background: #f3efe9; }
   .upyun-card .meta { padding: 8px 10px; font-size: 11px; color: #8b7a6b; word-break: break-all; }
-  .upyun-card .del { width: 100%; border: none; border-top: 1px solid #f0ebe3; background: #fff; color: #c0392b; padding: 8px; cursor: pointer; font-size: 12px; }
+  .upyun-card-actions { display: flex; border-top: 1px solid #f0ebe3; }
+  .upyun-card .set-cover { flex: 1; border: none; background: #fff; color: #5a8f6a; padding: 8px; cursor: pointer; font-size: 12px; }
+  .upyun-card .set-cover:hover { background: #f1f7f2; }
+  .upyun-card .del { flex: 1; border: none; border-left: 1px solid #f0ebe3; background: #fff; color: #c0392b; padding: 8px; cursor: pointer; font-size: 12px; }
   .upyun-card .del:hover { background: #fdf2f0; }
   .upyun-empty { text-align: center; color: #b0a090; padding: 30px; font-size: 14px; }
+
+  /* 设为作品配图弹窗 */
+  .cover-modal { max-width: 420px; }
+  .cover-preview-wrap { text-align: center; margin: 6px 0 14px; }
+  .cover-preview-wrap img { max-width: 100%; max-height: 180px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  .cover-work-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .cover-work-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #ece5db; border-radius: 10px; cursor: pointer; background: #fff; transition: background .15s; }
+  .cover-work-item:hover { background: #f6f1ea; }
+  .cover-work-item img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: #f3efe9; }
+  .cover-work-item .wname { font-size: 14px; color: #5a5048; }
+
 
   /* 图片上传：本地 + 拍照 */
   .img-upload { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -605,6 +658,40 @@
     font-size: 14px; color: #6b5d50;
   }
   .cost-preview b { color: #5a8f6a; font-size: 16px; }
+
+  /* 作品封面：放大按钮 / 多图计数 */
+  .work-img .zoom-btn {
+    position: absolute; top: 10px; right: 10px; z-index: 3;
+    background: rgba(0,0,0,.45); color: #fff; border: none; border-radius: 18px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .work-img .img-count {
+    position: absolute; bottom: 10px; right: 10px; z-index: 3;
+    background: rgba(0,0,0,.5); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px;
+  }
+
+  /* 作品表单多图预览 */
+  .work-img-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .wip-item { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; border: 1px solid #ece5dd; }
+  .wip-item.cover { border-color: #5a8f6a; box-shadow: 0 0 0 2px rgba(90,143,106,.3); }
+  .wip-item img { width: 100%; height: 100%; object-fit: cover; }
+  .wip-badge { position: absolute; top: 3px; left: 3px; background: rgba(0,0,0,.55); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 8px; }
+  .wip-del { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; line-height: 16px; padding: 0;
+    background: rgba(192,57,43,.85); color: #fff; border: none; border-radius: 50%; font-size: 13px; cursor: pointer; }
+
+  /* 材料缩略图（覆盖颜色块） */
+  .mat-thumb-wrap { position: relative; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+  .mat-thumb-wrap .circle { width: 100%; height: 100%; }
+  .mat-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  /* 灯箱 */
+  #lightbox { display: none; position: fixed; inset: 0; background: rgba(20,18,16,.92); z-index: 2000; align-items: center; justify-content: center; }
+  #lightbox.show { display: flex; }
+  #lightbox img { max-width: 92vw; max-height: 86vh; border-radius: 12px; box-shadow: 0 10px 50px rgba(0,0,0,.5); }
+  .lb-close { position: absolute; top: 18px; right: 24px; font-size: 34px; color: #fff; background: none; border: none; cursor: pointer; line-height: 1; }
+  .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); font-size: 44px; color: #fff; background: rgba(0,0,0,.25); border: none; cursor: pointer; width: 58px; height: 58px; border-radius: 50%; }
+  .lb-prev { left: 18px; } .lb-next { right: 18px; }
+  .lb-counter { position: absolute; bottom: 24px; color: #fff; font-size: 14px; background: rgba(0,0,0,.4); padding: 4px 12px; border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -614,7 +701,7 @@
   <div class="hero-content">
     <div class="subtitle">Artisan · Beaded Jewelry</div>
     <h1>嘉 · 手作</h1>
-    <p class="chinese" style="font-size:14px;">每一颗珠子都有它的故事。记录材料、核算成本、珍视每件作品。</p>
+    <p class="chinese" style="font-size:14px;">每一颗珠子都有它的故事。记录材料、展示作品、珍视每一个缘分。</p>
   </div>
 </div>
 
@@ -641,8 +728,6 @@
     <div class="stat-item admin-only-count"><div class="num" id="sbProfit">¥0</div><div class="label">总利润</div></div>
     <div class="stat-item admin-only-count"><div class="num" id="sbMargin">0%</div><div class="label">毛利率</div></div>
   </div>
-
-  <div class="visitor-note">访客视图 · 仅展示作品。管理员登录后可查看仓管与利润。</div>
 
   <!-- Works Gallery -->
   <div class="section-title" id="works">
@@ -717,7 +802,7 @@
       </table>
     </div>
     <div class="report-box" id="salesBox" style="margin-top:24px;">
-      <h3 style="font-size:15px;margin-bottom:14px;color:#6b5d50;">🧾 最近售出记录</h3>
+      <h3 style="font-size:15px;margin-bottom:14px;color:#6b5d50;">🧾 最近售出记录 <span style="font-size:12px;color:#b0a090;font-weight:400;">（仅显示最新 6 条，各月完整明细请点击上方月份调阅）</span></h3>
       <table class="report-table">
         <thead>
           <tr><th>作品</th><th>数量</th><th>单价</th><th>利润</th><th>时间</th></tr>
@@ -725,6 +810,7 @@
         <tbody id="salesBody"></tbody>
       </table>
     </div>
+    <div class="report-box" id="monthDetailBox" style="margin-top:24px;display:none;"></div>
   </div>
 
   <!-- UPYUN Image Manager (admin) -->
@@ -752,6 +838,30 @@
   </div>
 </div>
 
+<!-- Set Cover Modal -->
+<div class="modal-overlay" id="coverModal">
+  <div class="modal cover-modal">
+    <h2>🖼 设为作品配图</h2>
+    <div class="cover-preview-wrap">
+      <img id="coverPreview" src="" alt="预览">
+    </div>
+    <div class="modal-hint">选择要将此图设为配图的作品：</div>
+    <div class="cover-work-list" id="coverWorkList"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeCoverModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox（点击放大 + 滑动预览） -->
+<div class="modal-overlay" id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close" onclick="event.stopPropagation();closeLightbox()">×</button>
+  <button class="lb-nav lb-prev" onclick="event.stopPropagation();lbMove(-1)">‹</button>
+  <img id="lbImg" src="" alt="" onclick="event.stopPropagation()" ontouchstart="lbTouchStart(event)" ontouchend="lbTouchEnd(event)">
+  <button class="lb-nav lb-next" onclick="event.stopPropagation();lbMove(1)">›</button>
+  <div class="lb-counter" id="lbCounter"></div>
+</div>
+
 <!-- Login Modal -->
 <div class="modal-overlay" id="loginModal">
   <div class="modal">
@@ -759,7 +869,7 @@
     <div class="modal-hint">登录后可管理作品、材料与查看利润</div>
     <div class="form-row">
       <label>用户名</label>
-      <input type="text" id="loginUser" placeholder="如：sjia" onkeydown="if(event.key==='Enter')doLogin()">
+      <input type="text" id="loginUser" placeholder="请输入用户名" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
     <div class="form-row">
       <label>密码</label>
@@ -792,14 +902,14 @@
       <input type="number" id="workPrice" value="0" min="0" step="0.01" oninput="updateWorkCostPreview()">
     </div>
     <div class="form-row">
-      <label>作品配图</label>
+      <label>作品图片（可多张，第一张为封面）</label>
       <div class="img-upload">
-        <input type="file" id="workImage" accept="image/*" onchange="onWorkImageChange(event)">
+        <input type="file" id="workImage" accept="image/*" multiple onchange="onWorkImageChange(event)">
         <button type="button" class="cam-btn" onclick="document.getElementById('workImageCam').click()">📷 拍照</button>
         <input type="file" id="workImageCam" accept="image/*" capture="environment" style="display:none" onchange="onWorkImageChange(event)">
       </div>
-      <input type="hidden" id="workImageUrl">
-      <img id="workImgPreview" style="display:none;max-width:100%;max-height:160px;margin-top:8px;border-radius:10px;">
+      <input type="hidden" id="workImagesInput">
+      <div class="work-img-previews" id="workImgPreviews"></div>
     </div>
     <div class="form-row">
       <label>卡片配色</label>
@@ -856,6 +966,31 @@
     </div>
     <button class="btn btn-primary" onclick="saveMaterial()">保存材料</button>
     <button class="btn btn-outline" onclick="closeMaterialModal()">取消</button>
+  </div>
+</div>
+
+<!-- Edit Sale Modal -->
+<div class="modal-overlay" id="editSaleModal">
+  <div class="modal">
+    <h2>✏️ 修改售出记录</h2>
+    <div class="modal-hint" id="editSaleName"></div>
+    <div class="form-row">
+      <label>数量</label>
+      <input type="number" id="editSaleQty" min="1" step="1">
+    </div>
+    <div class="form-row">
+      <label>单价</label>
+      <input type="number" id="editSalePrice" min="0" step="0.01">
+    </div>
+    <div class="form-row">
+      <label>成本</label>
+      <input type="number" id="editSaleCost" min="0" step="0.01">
+    </div>
+    <div class="modal-warn">⚠️ 注意：修改只调整该笔销售的单价/成本与利润，不影响库存（库存在做成作品时已扣减）。</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditSale()">取消</button>
+      <button class="btn-save" onclick="submitEditSale()">保存修改</button>
+    </div>
   </div>
 </div>
 
@@ -961,13 +1096,19 @@
           <button onclick="event.stopPropagation();editWork('${w.id}')">编辑</button>
           <button onclick="event.stopPropagation();deleteWork('${w.id}')">删除</button>
         </div>` : '';
+      const imgs = (w.images && w.images.length) ? w.images : (w.imageUrl ? [w.imageUrl] : []);
+      const cover = imgs[0] || '';
+      const photoHtml = cover ? `<img class="work-photo" src="${esc(cover)}" alt="${esc(w.name)}">` : `<span>${esc(w.emoji)}</span>`;
+      const zoomBtn = cover ? `<button class="zoom-btn" onclick="event.stopPropagation();openLightbox('${w.id}')">🔍 放大</button>` : '';
+      const countBadge = imgs.length > 1 ? `<span class="img-count">1/${imgs.length}</span>` : '';
       return `
         <div class="work-card ${admin ? 'admin' : ''}" ${admin ? `onclick="this.classList.toggle('flipped')"` : ''}>
           <div class="work-front">
-            <div class="work-img" style="background:${esc(w.gradient)}">${w.imageUrl ? `<img class="work-photo" src="${esc(w.imageUrl)}" alt="${esc(w.name)}">` : `<span>${esc(w.emoji)}</span>`}<div class="overlay"></div></div>
+            <div class="work-img" style="background:${esc(w.gradient)}">${photoHtml}${zoomBtn}${countBadge}<div class="overlay"></div></div>
             <div class="work-info">
               <h3>${esc(w.name)}</h3>
               <div class="meta"><span>${esc(w.materialSummary)}</span><span class="price">${fmt(w.price)}</span></div>
+              ${w.sold ? `<div class="sold-badge">🔥 已售 ${w.sold}</div>` : ''}
               ${costTag}
               ${actions}
             </div>
@@ -1015,7 +1156,10 @@
       const low = m.stock <= 10;
       return `
         <div class="mat-tile ${low ? 'low' : ''}">
-          <div class="circle" style="background:${GRADIENT_PRESETS[0]};"></div>
+          <div class="mat-thumb-wrap">
+            <div class="circle" style="background:${GRADIENT_PRESETS[0]};"></div>
+            ${m.imageUrl ? `<img class="mat-thumb" src="${esc(m.imageUrl)}" alt="${esc(m.name)}" onerror="this.style.display='none'">` : ''}
+          </div>
           <div class="info">
             <div class="name">${esc(m.name)}</div>
             <div class="detail">库存 ${m.stock}${esc(m.unit)}</div>
@@ -1076,19 +1220,59 @@
     document.getElementById('gradSwatches').innerHTML = GRADIENT_PRESETS.map(g =>
       `<div class="sw" style="background:${g}" onclick="document.getElementById('workGradient').value='${g}'"></div>`).join('');
   }
+  // 判断是否为“长度类”材料（绳 / 线等按长度计量，允许小数）
+  const LENGTH_UNITS = ['米', '厘米', 'cm', 'mm', '毫米', '尺', '寸', '英尺', '码', 'm', 'inch', '公尺'];
+  function isLengthMaterial(mat) {
+    if (!mat) return false;
+    if (/绳|线/.test(mat.name || '')) return true;
+    const unit = (mat.unit || '').trim().toLowerCase();
+    return LENGTH_UNITS.includes(unit);
+  }
+  function setCompStep(row, mat) {
+    const qtyInput = row.querySelector('.compQty');
+    if (isLengthMaterial(mat)) {
+      qtyInput.step = '0.1';
+      qtyInput.title = '绳/线等长度材料，可填小数（如 1.5 米）';
+    } else {
+      qtyInput.step = '1';
+      qtyInput.title = '该材料按整数计算（如 12 颗）';
+    }
+  }
+  function onCompMatChange(sel) {
+    const row = sel.closest('.comp-row');
+    const mat = state.materials.find(m => m.id === sel.value);
+    setCompStep(row, mat);
+    const qtyInput = row.querySelector('.compQty');
+    if (qtyInput.value && !isLengthMaterial(mat)) qtyInput.value = Math.round(parseFloat(qtyInput.value) || 0);
+    updateWorkCostPreview();
+  }
+  function onCompQtyInput(input) {
+    const row = input.closest('.comp-row');
+    const mat = state.materials.find(m => m.id === row.querySelector('.compMat').value);
+    if (mat && !isLengthMaterial(mat)) {
+      const s = input.value;
+      if (s !== '' && !isNaN(parseFloat(s))) {
+        const r = Math.round(parseFloat(s));
+        if (String(r) !== s) input.value = r;
+      }
+    }
+    updateWorkCostPreview();
+  }
   function addCompRow(materialId, qty) {
-    const sel = `<select class="compMat" onchange="updateWorkCostPreview()">${state.materials.map(m => `<option value="${m.id}" ${materialId === m.id ? 'selected' : ''}>${esc(m.name)} (${fmt(m.unitPrice)}/${esc(m.unit)})</option>`).join('')}</select>`;
+    const sel = `<select class="compMat" onchange="onCompMatChange(this)">${state.materials.map(m => `<option value="${m.id}" ${materialId === m.id ? 'selected' : ''}>${esc(m.name)} (${fmt(m.unitPrice)}/${esc(m.unit)})</option>`).join('')}</select>`;
     const row = document.createElement('div');
     row.className = 'comp-row';
-    row.innerHTML = sel + `<input type="number" class="compQty" value="${qty || 0}" min="0" step="0.1" placeholder="数量" oninput="updateWorkCostPreview()">` + `<button class="del" onclick="this.parentNode.remove();updateWorkCostPreview()">×</button>`;
+    row.innerHTML = sel + `<input type="number" class="compQty" value="${qty || 0}" min="0" step="0.1" placeholder="数量" oninput="onCompQtyInput(this)">` + `<button class="del" onclick="this.parentNode.remove();updateWorkCostPreview()">×</button>`;
     document.getElementById('compList').appendChild(row);
+    setCompStep(row, state.materials.find(m => m.id === materialId));
   }
   // 实时核算作品材料成本与预计利润（切换材料/改数量/改售价时自动刷新）
   function updateWorkCostPreview() {
     let cost = 0;
     document.querySelectorAll('#compList .comp-row').forEach(row => {
       const mat = state.materials.find(m => m.id === row.querySelector('.compMat').value);
-      const qty = parseFloat(row.querySelector('.compQty').value) || 0;
+      let qty = parseFloat(row.querySelector('.compQty').value) || 0;
+      if (mat && !isLengthMaterial(mat)) qty = Math.round(qty);
       if (mat) cost += mat.unitPrice * qty;
     });
     const price = parseFloat(document.getElementById('workPrice').value) || 0;
@@ -1108,7 +1292,8 @@
       document.getElementById('workEmoji').value = w.emoji || '📿';
       document.getElementById('workPrice').value = w.price;
       document.getElementById('workGradient').value = w.gradient;
-      setWorkImage(w.imageUrl || '');
+      workImages = (Array.isArray(w.images) && w.images.length) ? [...w.images] : (w.imageUrl ? [w.imageUrl] : []);
+      renderWorkImagePreviews();
       (w.components || []).forEach(c => {
         const mat = state.materials.find(m => m.name === c.materialName);
         addCompRow(mat ? mat.id : '', c.qty);
@@ -1119,6 +1304,8 @@
       document.getElementById('workEmoji').value = '📿';
       document.getElementById('workPrice').value = '0';
       document.getElementById('workGradient').value = GRADIENT_PRESETS[Math.floor(Math.random()*GRADIENT_PRESETS.length)];
+      workImages = [];
+      renderWorkImagePreviews();
     }
     if (!list.children.length) addCompRow();
     updateWorkCostPreview();
@@ -1127,8 +1314,14 @@
   function closeWorkModal() { document.getElementById('workModal').classList.remove('show'); }
   function editWork(id) { openWorkModal(id); }
   async function deleteWork(id) {
-    if (!confirm('确定删除该作品？')) return;
-    await api('DELETE', '/api/works/' + id);
+    if (!confirm('确定删除该作品？\n\n注意：删除不会自动回退库存。\n若该作品只是被“拆开”而非已售出，请先手动把用料重新录入「仓库材料」，再删除本作品。')) return;
+    try {
+      const r = await api('DELETE', '/api/works/' + id);
+      if (r && r.warn) alert('✅ ' + r.warn);
+    } catch (e) {
+      alert('删除失败：' + e.message);
+      return;
+    }
     await refreshWorks(); await refreshStats();
   }
   async function saveWork() {
@@ -1136,7 +1329,9 @@
     const components = [];
     document.querySelectorAll('#compList .comp-row').forEach(row => {
       const materialId = row.querySelector('.compMat').value;
-      const qty = parseFloat(row.querySelector('.compQty').value) || 0;
+      const mat = state.materials.find(m => m.id === materialId);
+      let qty = parseFloat(row.querySelector('.compQty').value) || 0;
+      if (mat && !isLengthMaterial(mat)) qty = Math.round(qty);
       if (materialId && qty > 0) components.push({ materialId, qty });
     });
     const body = {
@@ -1144,22 +1339,36 @@
       emoji: document.getElementById('workEmoji').value.trim() || '📿',
       price: parseFloat(document.getElementById('workPrice').value) || 0,
       gradient: document.getElementById('workGradient').value.trim() || GRADIENT_PRESETS[0],
-      imageUrl: document.getElementById('workImageUrl').value.trim() || '',
+      images: workImages,
+      imageUrl: workImages[0] || '',
       components
     };
     if (!body.name) { alert('请填写作品名称'); return; }
-    if (id) await api('PUT', '/api/works/' + id, body);
-    else await api('POST', '/api/works', body);
+    if (id) {
+      await api('PUT', '/api/works/' + id, body);
+    } else {
+      await api('POST', '/api/works', body);
+      alert('✅ 作品已保存，已按用料从仓库扣减对应材料库存（做成作品即出库）。');
+    }
     closeWorkModal();
     await refreshWorks(); await refreshStats();
   }
 
-  // ---------- 作品配图（又拍云直传） ----------
-  function setWorkImage(url) {
-    document.getElementById('workImageUrl').value = url;
-    const prev = document.getElementById('workImgPreview');
-    if (url) { prev.src = url; prev.style.display = 'block'; }
-    else { prev.src = ''; prev.style.display = 'none'; }
+  // ---------- 作品图片（多图） ----------
+  let workImages = [];
+  function renderWorkImagePreviews() {
+    const box = document.getElementById('workImgPreviews');
+    if (!workImages.length) { box.innerHTML = ''; return; }
+    box.innerHTML = workImages.map((u, i) => `
+      <div class="wip-item ${i === 0 ? 'cover' : ''}">
+        <img src="${esc(u)}" alt="图${i + 1}">
+        <span class="wip-badge">${i === 0 ? '封面' : (i + 1)}</span>
+        <button type="button" class="wip-del" onclick="removeWorkImage(${i})">×</button>
+      </div>`).join('');
+  }
+  function removeWorkImage(i) {
+    workImages.splice(i, 1);
+    renderWorkImagePreviews();
   }
   function setMatImage(url) {
     document.getElementById('matImageUrl').value = url;
@@ -1168,7 +1377,7 @@
     else { prev.src = ''; prev.style.display = 'none'; }
   }
   // 统一图片上传：把图片发给后端写入 R2，返回公开 URL；未配置 R2 时降级为本地 dataURL
-  async function uploadImage(file, folder) {
+  async function uploadImage(file, folder, name) {
     const dataUrl = await new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => res(fr.result);
@@ -1176,22 +1385,52 @@
       fr.readAsDataURL(file);
     });
     const data = dataUrl.split(',')[1] || '';
-    const cfg = await api('POST', '/api/upload', { fileName: file.name, folder, mime: file.type, data });
+    const cfg = await api('POST', '/api/upload', { fileName: file.name, folder, name: name || '', mime: file.type, data });
     // 后端已写入 R2 并返回公开 URL
     if (cfg.configured) return cfg.fileUrl;
     return dataUrl;                            // 未配置 R2 → 降级本地 dataURL
   }
   async function onWorkImageChange(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    try { setWorkImage(await uploadImage(file, 'works')); }
-    catch (err) { alert('图片上传失败：' + err.message); }
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const name = document.getElementById('workName').value.trim();
+    try {
+      for (const file of files) workImages.push(await uploadImage(file, 'works', name));
+      renderWorkImagePreviews();
+    } catch (err) { alert('图片上传失败：' + err.message); }
+    e.target.value = '';
   }
   async function onMatImageChange(e) {
     const file = e.target.files[0];
     if (!file) return;
-    try { setMatImage(await uploadImage(file, 'materials')); }
+    const name = document.getElementById('matName').value.trim();
+    try { setMatImage(await uploadImage(file, 'materials', name)); }
     catch (err) { alert('图片上传失败：' + err.message); }
+  }
+
+  // ---------- 作品图片灯箱（点击放大 + 多图滑动） ----------
+  let lbImages = [], lbIdx = 0, lbStartX = 0;
+  function openLightbox(workId) {
+    const w = state.works.find(x => x.id === workId);
+    if (!w) return;
+    lbImages = (w.images && w.images.length) ? w.images : (w.imageUrl ? [w.imageUrl] : []);
+    if (!lbImages.length) return;
+    lbIdx = 0;
+    document.getElementById('lbImg').src = lbImages[0];
+    document.getElementById('lbCounter').textContent = lbImages.length > 1 ? '1 / ' + lbImages.length : '';
+    document.getElementById('lightbox').classList.add('show');
+  }
+  function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
+  function lbMove(d) {
+    if (lbImages.length < 2) return;
+    lbIdx = (lbIdx + d + lbImages.length) % lbImages.length;
+    document.getElementById('lbImg').src = lbImages[lbIdx];
+    document.getElementById('lbCounter').textContent = (lbIdx + 1) + ' / ' + lbImages.length;
+  }
+  function lbTouchStart(e) { lbStartX = e.touches[0].clientX; }
+  function lbTouchEnd(e) {
+    const dx = e.changedTouches[0].clientX - lbStartX;
+    if (Math.abs(dx) > 40) lbMove(dx < 0 ? 1 : -1);
   }
 
   // ---------- 又拍云图片管理（浏览 / 删除） ----------
@@ -1210,7 +1449,10 @@
           <img src="${f.url}" alt="${esc(f.name)}" loading="lazy"
                onerror="this.style.opacity=0.3;this.alt='图片加载失败';">
           <div class="meta">${esc(f.name)}<br>${(f.length/1024).toFixed(1)} KB</div>
-          <button class="del" onclick="deleteUpyun('${esc(data.folder + f.name)}')">🗑 删除</button>
+          <div class="upyun-card-actions">
+            <button class="set-cover" onclick="openSetCover('${esc(f.key)}','${esc(f.url)}')">🖼 设为作品配图</button>
+            <button class="del" onclick="deleteUpyun('${esc(f.key)}')">🗑 删除</button>
+          </div>
         </div>`).join('');
     } catch (e) {
       err.textContent = '加载失败：' + e.message; err.style.display = 'block';
@@ -1224,6 +1466,40 @@
     } catch (e) { alert('删除失败：' + e.message); }
   }
 
+  // ---------- 设图片为某作品配图 ----------
+  let pendingCover = { key: '', url: '' };
+  function openSetCover(key, url) {
+    pendingCover = { key, url };
+    const list = document.getElementById('coverWorkList');
+    if (!state.works || !state.works.length) {
+      list.innerHTML = '<div style="color:#b0a090;text-align:center;padding:12px;">暂无作品，请先创建作品</div>';
+    } else {
+      list.innerHTML = state.works.map(w => `
+        <div class="cover-work-item" onclick="confirmSetCover('${esc(w.id)}')">
+          <img src="${w.imageUrl ? esc(w.imageUrl) : ''}" onerror="this.style.display='none'">
+          <div class="info">
+            <div class="wname">${esc(w.emoji || '')} ${esc(w.name)}</div>
+            <div class="wcur" style="font-size:12px;color:#b0a090;">当前：${w.imageUrl ? esc(w.imageUrl.split('/').pop()) : '无'}</div>
+          </div>
+        </div>`).join('');
+    }
+    document.getElementById('coverPreview').src = url;
+    document.getElementById('coverModal').classList.add('show');
+  }
+  function closeCoverModal() { document.getElementById('coverModal').classList.remove('show'); }
+  async function confirmSetCover(workId) {
+    if (!confirm('确定将该图片设为所选作品的配图？')) return;
+    const w = state.works.find(x => x.id === workId);
+    const others = (w && Array.isArray(w.images) ? w.images : []).filter(u => u && u !== pendingCover.url);
+    const images = [pendingCover.url, ...others];
+    try {
+      await api('PUT', '/api/works/' + workId, { images, imageUrl: pendingCover.url });
+      closeCoverModal();
+      await refreshWorks();
+      alert('已更新作品配图');
+    } catch (e) { alert('设置失败：' + e.message); }
+  }
+
   // ---------- 标记售出 ----------
   async function recordSale(id) {
     const qty = parseInt(prompt('售出数量？', '1') || '1', 10);
@@ -1231,10 +1507,13 @@
     try {
       await api('POST', '/api/sales', { workId: id, quantity: qty });
       await refreshWorks(); await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales();
+      alert('✅ 已记录售出（仅登记流水；库存已在做成作品时扣减，此处不再变动）。');
     } catch (e) { alert(e.message); }
   }
 
   // ---------- 月度利润报表 / 售出记录 ----------
+  let currentMonthDetail = null;
+  let editSaleId = null;
   async function refreshMonths() {
     const { months, total } = await api('GET', '/api/months');
     document.getElementById('monthsTotal').innerHTML = `
@@ -1244,16 +1523,116 @@
       <div class="ov-card"><div class="num">${total.revenue > 0 ? Math.round(total.profit / total.revenue * 100) : 0}%</div><div class="lbl">毛利率</div></div>`;
     document.getElementById('monthsBody').innerHTML = (months.length ? months : []).map(m => {
       const margin = m.revenue > 0 ? Math.round(m.profit / m.revenue * 100) : 0;
-      return `<tr><td>${m.month}</td><td>${m.qty}</td><td>${fmt(m.revenue)}</td><td>${fmt(m.cost)}</td><td class="profit">${fmt(m.profit)}</td><td>${margin}%</td></tr>`;
+      return `<tr class="month-row" title="点击查看 ${m.month} 售出明细" onclick="showMonthDetail('${m.month}')">
+        <td>${m.month} ›</td><td>${m.qty}</td><td>${fmt(m.revenue)}</td><td>${fmt(m.cost)}</td><td class="profit">${fmt(m.profit)}</td><td>${margin}%</td></tr>`;
     }).join('') || '<tr><td colspan="6" style="text-align:center;color:#b0a090;">暂无售出记录</td></tr>';
+  }
+  async function showMonthDetail(month) {
+    const box = document.getElementById('monthDetailBox');
+    box.style.display = 'block';
+    currentMonthDetail = month;
+    box.innerHTML = '<div style="color:#b0a090;font-size:13px;">加载中…</div>';
+    try {
+      const { month: mm, items } = await api('GET', '/api/months/' + month);
+      const totalQty = items.reduce((a, b) => a + b.quantity, 0);
+      const totalProfit = items.reduce((a, b) => a + b.profit, 0);
+      box.innerHTML = `
+        <h3 style="font-size:15px;margin-bottom:14px;color:#6b5d50;">📅 ${mm} 售出明细
+          <button class="back-btn" onclick="hideMonthDetail()">收起</button></h3>
+        <table class="report-table">
+          <thead><tr><th>作品</th><th>数量</th><th>单价</th><th>成本</th><th>利润</th><th>售出时间</th><th>操作</th></tr></thead>
+          <tbody>
+            ${items.map(s => `<tr>
+              <td>${esc(s.workName)} ${esc(s.emoji || '')}</td>
+              <td>${s.quantity}</td>
+              <td>${fmt(s.unitPrice)}</td>
+              <td>${fmt(s.unitCost)}</td>
+              <td class="profit">${fmt(s.profit)}</td>
+              <td style="color:#b0a090;font-size:12px;">${new Date(s.soldAt).toLocaleString('zh-CN')}</td>
+              <td class="row-act">
+                <button class="mini-btn" data-id="${s.id}" data-qty="${s.quantity}" data-price="${s.unitPrice}" data-cost="${s.unitCost}" data-name="${esc(s.workName)}" onclick="editSaleFromBtn(this)">改</button>
+                <button class="mini-btn del" data-id="${s.id}" data-name="${esc(s.workName)}" onclick="deleteSaleFromBtn(this)">删</button>
+              </td>
+            </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#b0a090;">该月暂无售出</td></tr>'}
+          </tbody>
+        </table>
+        <div style="margin-top:12px;font-size:13px;color:#6b5d50;">合计：售出 ${totalQty} 件 · 利润 ${fmt(totalProfit)}</div>`;
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      box.innerHTML = '<div style="color:#c06a5a;font-size:13px;">加载失败：' + e.message + '</div>';
+    }
+  }
+  function hideMonthDetail() {
+    const box = document.getElementById('monthDetailBox');
+    box.style.display = 'none';
+    box.innerHTML = '';
+    currentMonthDetail = null;
   }
   async function refreshSales() {
     const { sales } = await api('GET', '/api/sales');
     document.getElementById('salesBody').innerHTML = (sales || []).map(s => {
       const profit = (s.unit_price - s.unit_cost) * s.quantity;
       const t = new Date(s.sold_at).toLocaleString('zh-CN');
-      return `<tr><td>${esc(s.work_name)} ${esc(s.work_emoji || '')}</td><td>${s.quantity}</td><td>${fmt(s.unit_price)}</td><td class="profit">${fmt(profit)}</td><td style="color:#b0a090;font-size:12px;">${t}</td></tr>`;
-    }).join('') || '<tr><td colspan="5" style="text-align:center;color:#b0a090;">暂无记录</td></tr>';
+      return `<tr>
+        <td>${esc(s.work_name)} ${esc(s.work_emoji || '')}</td>
+        <td>${s.quantity}</td>
+        <td>${fmt(s.unit_price)}</td>
+        <td class="profit">${fmt(profit)}</td>
+        <td style="color:#b0a090;font-size:12px;">${t}</td>
+        <td class="row-act">
+          <button class="mini-btn" data-id="${s.id}" data-qty="${s.quantity}" data-price="${s.unit_price}" data-cost="${s.unit_cost}" data-name="${esc(s.work_name)}" onclick="editSaleFromBtn(this)">改</button>
+          <button class="mini-btn del" data-id="${s.id}" data-name="${esc(s.work_name)}" onclick="deleteSaleFromBtn(this)">删</button>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" style="text-align:center;color:#b0a090;">暂无记录</td></tr>';
+  }
+
+  function editSaleFromBtn(btn) {
+    const d = btn.dataset;
+    editSale(d.id, Number(d.qty), Number(d.price), Number(d.cost), d.name);
+  }
+  function deleteSaleFromBtn(btn) {
+    const d = btn.dataset;
+    deleteSale(d.id, d.name);
+  }
+  function editSale(id, qty, price, cost, name) {
+    document.getElementById('editSaleName').textContent = '作品：' + (name || '未知');
+    document.getElementById('editSaleQty').value = qty;
+    document.getElementById('editSalePrice').value = price;
+    document.getElementById('editSaleCost').value = cost;
+    editSaleId = id;
+    document.getElementById('editSaleModal').classList.add('show');
+  }
+  function closeEditSale() {
+    document.getElementById('editSaleModal').classList.remove('show');
+    editSaleId = null;
+  }
+  async function submitEditSale() {
+    if (!editSaleId) return;
+    const qty = Math.max(1, parseInt(document.getElementById('editSaleQty').value) || 1);
+    const price = parseFloat(document.getElementById('editSalePrice').value) || 0;
+    const cost = parseFloat(document.getElementById('editSaleCost').value) || 0;
+    if (!confirm('⚠️ 注意：修改只调整该笔销售的单价/成本与利润，不影响库存（库存在做成作品时已扣减）。\n确定保存该售出记录的修改吗？')) return;
+    try {
+      await api('PUT', '/api/sales/' + editSaleId, { quantity: qty, unit_price: price, unit_cost: cost });
+      closeEditSale();
+      afterSaleChange();
+    } catch (e) { alert('修改失败：' + e.message); }
+  }
+  async function deleteSale(id, name) {
+    if (!confirm('⚠️ 删除售出记录 ⚠️\n此操作仅删除一笔销售流水，不会影响库存（库存在做成作品时已经扣减）。\n\n作品：' + (name || '未知') + '\n\n确定要删除吗？此操作不可撤销！')) return;
+    if (!confirm('再次确认：真的要永久删除这条售出记录吗？')) return;
+    try {
+      await api('DELETE', '/api/sales/' + id);
+      afterSaleChange();
+    } catch (e) { alert('删除失败：' + e.message); }
+  }
+  function afterSaleChange() {
+    refreshSales();
+    refreshMonths();
+    if (typeof refreshStats === 'function') refreshStats();
+    if (typeof refreshWorks === 'function') refreshWorks();
+    if (currentMonthDetail) showMonthDetail(currentMonthDetail);
   }
 
   // ---------- 计算器 ----------
@@ -1263,7 +1642,7 @@
       `<div class="calc-field" data-i="${i}">
         <span class="name">${esc(m.name)}</span>
         <span style="font-size:12px;color:#b0a090;">${fmt(m.unitPrice)}</span>
-        <input type="number" value="0" min="0" step="0.1" class="calc-qty" oninput="calcModalTotal()">
+        <input type="number" value="0" min="0" step="${isLengthMaterial(m) ? '0.1' : '1'}" class="calc-qty" oninput="calcModalTotal()">
         <span class="unit">${esc(m.unit)}</span>
         <span class="subtotal" style="font-weight:600;min-width:48px;text-align:right;">¥0.00</span>
       </div>`).join('');
@@ -1277,7 +1656,13 @@
     let total = 0;
     rows.forEach(row => {
       const i = row.dataset.i;
-      const qty = parseFloat(row.querySelector('.calc-qty').value) || 0;
+      const mat = state.materials[i];
+      const raw = row.querySelector('.calc-qty').value;
+      let qty = parseFloat(raw) || 0;
+      if (mat && !isLengthMaterial(mat)) {
+        qty = Math.round(qty);
+        if (raw !== '' && String(qty) !== raw) row.querySelector('.calc-qty').value = qty; // 非绳线类按整数
+      }
       const price = state.materials[i].unitPrice;
       const sub = qty * price;
       total += sub;
@@ -1295,7 +1680,9 @@
     const components = [];
     rows.forEach(row => {
       const i = row.dataset.i;
-      const qty = parseFloat(row.querySelector('.calc-qty').value) || 0;
+      const mat = state.materials[i];
+      let qty = parseFloat(row.querySelector('.calc-qty').value) || 0;
+      if (mat && !isLengthMaterial(mat)) qty = Math.round(qty); // 非绳线类按整数
       if (qty > 0) components.push({ materialId: state.materials[i].id, qty });
     });
     const price = parseFloat(document.getElementById('calcSellPrice').value) || 0;
