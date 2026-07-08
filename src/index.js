@@ -78,13 +78,15 @@ async function md5hex(str) {
 // 又拍云 FORM API 签名（旧版表单签名，前端直传标准方式）
 //   signature = MD5( base64(policy) + "&" + 文件密钥 )
 // 文件密钥 = 控制台「功能配置 → 存储管理 → 文件密钥」中设置的值（UPYUN_FORM_SECRET）
-async function upyunSign(env, ext) {
+async function upyunSign(env, ext, folder) {
   const operator = env.UPYUN_OPERATOR, bucket = env.UPYUN_BUCKET,
         domain = env.UPYUN_DOMAIN, formSecret = env.UPYUN_FORM_SECRET;
   if (!operator || !bucket || !domain || !formSecret) {
     return null; // 未配置文件密钥 → 由调用方降级为本地 dataURL
   }
-  const saveKey = '/works/' + (crypto.randomUUID ? crypto.randomUUID() : newId('')) + (ext ? '.' + ext : '');
+  // 只允许上传到 works / materials 两个又拍云目录（防止任意路径写入）
+  const safe = (folder === 'materials') ? 'materials' : 'works';
+  const saveKey = '/' + safe + '/' + (crypto.randomUUID ? crypto.randomUUID() : newId('')) + (ext ? '.' + ext : '');
   const policyObj = {
     bucket,
     'save-key': saveKey,
@@ -295,7 +297,7 @@ async function handleApi(req, env, url) {
   if (resource === 'upload' && method === 'POST') {
     const b = await getBody(req);
     const ext = (b.fileName || '').split('.').pop() || '';
-    const sign = await upyunSign(env, ext);
+    const sign = await upyunSign(env, ext, b.folder);
     if (!sign) {
       // 又拍云尚未配置：返回 configured:false，前端自动降级为本地 dataURL 存储
       return json({ configured: false });

@@ -1169,8 +1169,8 @@
     else { prev.src = ''; prev.style.display = 'none'; }
   }
   // 统一图片上传：又拍云已配置则直传云端，否则临时用 dataURL 存储（配置后会自动走云端）
-  async function uploadImage(file) {
-    const cfg = await api('POST', '/api/upload', { fileName: file.name });
+  async function uploadImage(file, folder) {
+    const cfg = await api('POST', '/api/upload', { fileName: file.name, folder });
     if (cfg.configured) {
       const fd = new FormData();
       fd.append('policy', cfg.policy);
@@ -1191,13 +1191,13 @@
   async function onWorkImageChange(e) {
     const file = e.target.files[0];
     if (!file) return;
-    try { setWorkImage(await uploadImage(file)); }
+    try { setWorkImage(await uploadImage(file, 'works')); }
     catch (err) { alert('图片上传失败：' + err.message); }
   }
   async function onMatImageChange(e) {
     const file = e.target.files[0];
     if (!file) return;
-    try { setMatImage(await uploadImage(file)); }
+    try { setMatImage(await uploadImage(file, 'materials')); }
     catch (err) { alert('图片上传失败：' + err.message); }
   }
 
