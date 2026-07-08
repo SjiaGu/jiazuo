@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>嘉 · 串珠手作</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #3a3430;
+    background: #faf7f3;
+  }
+  .chinese {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+  }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(165deg, #e8ddd0 0%, #d4c5b4 50%, #c4b4a0 100%);
+    padding: 60px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(255,255,255,0.3) 0%, transparent 60%);
+  }
+  .hero-content {
+    position: relative;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .hero .subtitle {
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #8b7a6b;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 42px;
+    font-weight: 700;
+    color: #3a3430;
+    letter-spacing: 8px;
+    margin-bottom: 12px;
+  }
+  .hero p {
+    color: #6b5d50;
+    font-size: 15px;
+    line-height: 1.8;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* Nav */
+  .nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    padding: 16px 20px;
+    background: #fff;
+    border-bottom: 1px solid #ece5dd;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .nav a {
+    text-decoration: none;
+    color: #8b7a6b;
+    font-size: 13px;
+    letter-spacing: 2px;
+    transition: color 0.2s;
+    cursor: pointer;
+  }
+  .nav a:hover, .nav a.active {
+    color: #3a3430;
+  }
+  .nav-auth {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #loginBtn {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #fff;
+    background: #c4b4a0;
+    border: none;
+    padding: 7px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  #logoutBtn {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #8b7a6b;
+    background: transparent;
+    border: 1.5px solid #ece5dd;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  #adminBadge {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #5a8f6a;
+    background: #eef5f0;
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+  .nav-admin { display: none; }
+  body.is-admin .nav-admin { display: inline; }
+
+  /* Content container */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Stats floating bar */
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+    padding: 28px 20px;
+    background: #fff;
+    margin: -30px auto 40px;
+    max-width: 600px;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(58,52,48,0.06);
+    position: relative;
+  }
+  .stat-item { text-align: center; }
+  .stat-item .num {
+    font-size: 28px;
+    font-weight: 600;
+    color: #3a3430;
+  }
+  .stat-item .label {
+    font-size: 11px;
+    color: #b0a090;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  /* Section title */
+  .section-title {
+    text-align: center;
+    margin: 50px 0 36px;
+  }
+  .section-title h2 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 26px;
+    color: #3a3430;
+    letter-spacing: 4px;
+  }
+  .section-title .deco {
+    width: 30px;
+    height: 2px;
+    background: #c4b4a0;
+    margin: 12px auto 8px;
+  }
+  .section-title p {
+    color: #b0a090;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  /* Gallery */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .work-card {
+    background: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    cursor: default;
+    position: relative;
+  }
+  .work-card.admin { cursor: pointer; }
+  .work-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 48px rgba(58,52,48,0.1);
+  }
+  .work-img {
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .work-img .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(58,52,48,0.4) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .work-card.admin:hover .work-img .overlay { opacity: 1; }
+  .work-info { padding: 18px 20px; }
+  .work-info h3 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 17px;
+    margin-bottom: 4px;
+  }
+  .work-info .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #8b7a6b;
+  }
+  .work-info .meta .price {
+    font-weight: 600;
+    color: #6b5d50;
+  }
+  .work-info .cost-tag {
+    display: inline-block;
+    font-size: 11px;
+    color: #b0a090;
+    margin-top: 6px;
+  }
+  .work-info .cost-tag span {
+    color: #8b7a6b;
+    font-weight: 500;
+  }
+  .admin-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+  }
+  .admin-actions button {
+    flex: 1;
+    font-size: 12px;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1.5px solid #ece5dd;
+    background: #faf7f3;
+    color: #8b7a6b;
+    cursor: pointer;
+  }
+  .admin-actions button:hover { background: #f0e9e1; }
+
+  /* Flip card */
+  .work-card.flipped .work-front { display: none; }
+  .work-card.flipped .work-back { display: flex; }
+  .work-back {
+    display: none;
+    flex-direction: column;
+    padding: 20px;
+    background: #fff;
+    min-height: 340px;
+  }
+  .work-back h4 { font-size: 14px; margin-bottom: 12px; font-weight: 600; }
+  .work-back .material-list { flex: 1; }
+  .work-back .mat-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0ebe5;
+  }
+  .work-back .mat-row:last-child { border-bottom: none; }
+  .work-back .total-row {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    padding-top: 10px;
+    margin-top: 6px;
+    border-top: 2px solid #3a3430;
+    font-size: 15px;
+  }
+  .work-back .profit-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: #5a8f6a;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .work-back .back-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #b0a090;
+    text-align: center;
+  }
+
+  /* Material Library */
+  .material-section {
+    background: #fff;
+    border-radius: 16px;
+    padding: 36px;
+    margin: 40px 0;
+    border: 1px solid #ece5dd;
+  }
+  .mat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .mat-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #faf7f3;
+    border-radius: 10px;
+    border: 1px solid #f0ebe5;
+    transition: all 0.2s;
+  }
+  .mat-tile:hover { border-color: #c4b4a0; background: #f5efe8; }
+  .mat-tile .circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.6);
+  }
+  .mat-tile .info { flex: 1; }
+  .mat-tile .info .name { font-size: 13px; font-weight: 500; }
+  .mat-tile .info .detail { font-size: 11px; color: #b0a090; }
+  .mat-tile .info .price { font-size: 12px; color: #6b5d50; font-weight: 500; }
+  .mat-tile.low .info .detail { color: #c0392b; font-weight: 600; }
+  .mat-actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+  }
+  .mat-actions button {
+    font-size: 10px;
+    border: none;
+    background: rgba(255,255,255,0.8);
+    border-radius: 6px;
+    padding: 2px 6px;
+    cursor: pointer;
+    color: #8b7a6b;
+  }
+
+  /* Calculator modal */
+  .calc-overlay, .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(58,52,48,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .calc-overlay.show, .modal-overlay.show { display: flex; }
+  .calc-modal, .modal {
+    background: #fff;
+    border-radius: 20px;
+    padding: 36px;
+    width: 90%;
+    max-width: 520px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.15);
+  }
+  .modal { max-width: 560px; }
+  .calc-modal h2, .modal h2 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .calc-hint, .modal-hint { font-size: 13px; color: #b0a090; margin-bottom: 20px; }
+  .calc-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    background: #faf7f3;
+    border-radius: 10px;
+    border: 1px solid #ece5dd;
+  }
+  .calc-field .name { flex: 1; font-size: 14px; }
+  .calc-field input[type="number"] {
+    width: 56px;
+    padding: 4px 8px;
+    border: 1.5px solid #e0d6cc;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+  }
+  .calc-field input:focus { border-color: #c4b4a0; }
+  .calc-field .unit { font-size: 12px; color: #b0a090; min-width: 20px; }
+  .calc-field .subtotal { font-weight: 600; min-width: 48px; text-align: right; }
+
+  .calc-total-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ece5dd; }
+  .calc-total-section .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .calc-total-section .row.total {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 2px solid #3a3430;
+  }
+  .calc-total-section .row.total .val { color: #6b5d50; }
+  .calc-total-section .row.profit { color: #5a8f6a; font-weight: 600; }
+
+  .btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: #c4b4a0; color: #fff; }
+  .btn-primary:hover { background: #b0a090; }
+  .btn-outline { background: transparent; border: 1.5px solid #ece5dd !important; color: #8b7a6b; }
+  .btn-outline:hover { background: #faf7f3; }
+
+  /* Form fields inside modal */
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 13px; color: #8b7a6b; margin-bottom: 6px; }
+  .form-row input, .form-row select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #e0d6cc;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+  }
+  .form-row input:focus, .form-row select:focus { border-color: #c4b4a0; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .swatches .sw {
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px #e0d6cc;
+  }
+  .comp-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 32px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .comp-row select, .comp-row input { padding: 8px 10px; font-size: 13px; }
+  .comp-row .del {
+    border: none; background: #f3e6e1; color: #c0392b;
+    border-radius: 8px; cursor: pointer; height: 36px; font-size: 16px;
+  }
+  .add-row-btn {
+    font-size: 13px; color: #8b7a6b; background: #faf7f3;
+    border: 1.5px dashed #d8cdc0; border-radius: 8px; padding: 8px;
+    width: 100%; cursor: pointer; margin-bottom: 8px;
+  }
+  .add-row-btn:hover { background: #f5efe8; }
+
+  /* Stats overview */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 40px 0;
+  }
+  .ov-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    text-align: center;
+    border: 1px solid #ece5dd;
+  }
+  .ov-card .num { font-size: 26px; font-weight: 700; color: #3a3430; }
+  .ov-card .lbl { font-size: 12px; color: #b0a090; margin-top: 4px; letter-spacing: 1px; }
+  .ov-card.green .num { color: #5a8f6a; }
+  .lowstock-box {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 36px;
+    border: 1px solid #ece5dd;
+    margin-bottom: 40px;
+  }
+  .lowstock-box h3 { font-size: 15px; margin-bottom: 14px; color: #6b5d50; }
+  .lowstock-box .ls-row {
+    display: flex; justify-content: space-between;
+    font-size: 13px; padding: 8px 0; border-bottom: 1px solid #f0ebe5;
+  }
+  .lowstock-box .ls-row:last-child { border-bottom: none; }
+  .lowstock-box .ls-row .warn { color: #c0392b; font-weight: 600; }
+
+  /* Login modal */
+  #loginErr { color: #c0392b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+
+  /* Visitor notice */
+  .visitor-note {
+    text-align: center;
+    font-size: 12px;
+    color: #b0a090;
+    letter-spacing: 1px;
+    margin: 10px 0 30px;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 40px 20px;
+    color: #b0a090;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .footer span { color: #c4b4a0; }
+
+  @media (max-width: 768px) {
+    .gallery { grid-template-columns: 1fr 1fr; }
+    .hero h1 { font-size: 28px; }
+    .stats-bar { gap: 30px; flex-wrap: wrap; }
+    .nav { gap: 20px; overflow-x: auto; }
+    .overview-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .gallery { grid-template-columns: 1fr; }
+  }
+
+  /* 管理员专属模块默认隐藏 */
+  #materialsSection, #calcSection, #statsSection, #monthsSection { display: none; }
+  body.is-admin #materialsSection { display: block; }
+  body.is-admin #calcSection { display: block; }
+  body.is-admin #statsSection { display: block; }
+  body.is-admin #monthsSection { display: block; }
+  .admin-only-count { display: none; }
+  body.is-admin .admin-only-count { display: block; }
+  body.is-admin .visitor-note { display: none; }
+
+  /* 作品配图 */
+  .work-photo {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  /* 报表 */
+  .report-box {
+    background: #fff; border-radius: 16px; padding: 28px 36px;
+    border: 1px solid #ece5dd; margin-bottom: 40px; overflow-x: auto;
+  }
+  .report-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .report-table th, .report-table td {
+    padding: 11px 12px; text-align: left; border-bottom: 1px solid #f0ebe5;
+  }
+  .report-table th { color: #b0a090; font-weight: 600; font-size: 12px; letter-spacing: 1px; }
+  .report-table td.profit { color: #5a8f6a; font-weight: 600; }
+  .report-table tbody tr:hover { background: #faf7f3; }
+
+  /* 管理员专属按钮（默认隐藏，登录后显示） */
+  .admin-only-btn { display: none; }
+  body.is-admin .admin-only-btn { display: inline-block; }
+
+  /* 又拍云图片管理 */
+  #upyunSection { display: none; }
+  body.is-admin #upyunSection { display: block; }
+  .upyun-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 22px; }
+  .upyun-bar select { padding: 8px 12px; border: 1px solid #e3dcd2; border-radius: 8px; font-size: 13px; color: #5a5048; background: #fff; }
+  .upyun-refresh { padding: 8px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; background: #c4b4a0; color: #fff; }
+  .upyun-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+  .upyun-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  .upyun-card img { width: 100%; height: 140px; object-fit: cover; display: block; background: #f3efe9; }
+  .upyun-card .meta { padding: 8px 10px; font-size: 11px; color: #8b7a6b; word-break: break-all; }
+  .upyun-card .del { width: 100%; border: none; border-top: 1px solid #f0ebe3; background: #fff; color: #c0392b; padding: 8px; cursor: pointer; font-size: 12px; }
+  .upyun-card .del:hover { background: #fdf2f0; }
+  .upyun-empty { text-align: center; color: #b0a090; padding: 30px; font-size: 14px; }
+
+  /* 图片上传：本地 + 拍照 */
+  .img-upload { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .img-upload input[type="file"] { flex: 1; min-width: 180px; }
+  .cam-btn {
+    padding: 8px 14px; border: 1.5px solid #c4b4a0; background: #fff; color: #6b5d50;
+    border-radius: 8px; cursor: pointer; font-size: 13px; white-space: nowrap;
+  }
+  .cam-btn:active { background: #f3ede6; }
+
+  /* 作品成本预览 */
+  .cost-preview {
+    display: flex; gap: 24px; flex-wrap: wrap; margin: 6px 0 14px;
+    padding: 12px 16px; background: #faf7f3; border-radius: 10px;
+    font-size: 14px; color: #6b5d50;
+  }
+  .cost-preview b { color: #5a8f6a; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-content">
+    <div class="subtitle">Artisan · Beaded Jewelry</div>
+    <h1>嘉 · 手作</h1>
+    <p class="chinese" style="font-size:14px;">每一颗珠子都有它的故事。记录材料、核算成本、珍视每件作品。</p>
+  </div>
+</div>
+
+<!-- Nav -->
+<nav class="nav">
+  <a class="active" onclick="scrollToSection('works')">作品</a>
+  <a class="nav-admin" onclick="scrollToSection('materialsSection')">材料库</a>
+  <a class="nav-admin" onclick="scrollToSection('calcSection')">成本计算</a>
+  <a class="nav-admin" onclick="scrollToSection('statsSection')">数据概览</a>
+  <a class="nav-admin" onclick="scrollToSection('monthsSection')">利润报表</a>
+  <a class="nav-admin" onclick="scrollToSection('upyunSection')">图片管理</a>
+  <div class="nav-auth">
+    <span id="adminBadge">管理员</span>
+    <button id="loginBtn" onclick="openLogin()">管理员登录</button>
+    <button id="logoutBtn" onclick="doLogout()">退出</button>
+  </div>
+</nav>
+
+<div class="container">
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-item"><div class="num" id="sbWorks">0</div><div class="label">作品</div></div>
+    <div class="stat-item admin-only-count"><div class="num" id="sbMats">0</div><div class="label">材料</div></div>
+    <div class="stat-item admin-only-count"><div class="num" id="sbProfit">¥0</div><div class="label">总利润</div></div>
+    <div class="stat-item admin-only-count"><div class="num" id="sbMargin">0%</div><div class="label">毛利率</div></div>
+  </div>
+
+  <div class="visitor-note">访客视图 · 仅展示作品。管理员登录后可查看仓管与利润。</div>
+
+  <!-- Works Gallery -->
+  <div class="section-title" id="works">
+    <h2>作品</h2>
+    <div class="deco"></div>
+    <p>每一件都用心记录</p>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin:-6px 0 18px;">
+    <button class="admin-only-btn" style="padding:8px 20px;border:none;border-radius:8px;cursor:pointer;font-size:13px;background:#c4b4a0;color:#fff;" onclick="openWorkModal()">+ 录入作品</button>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+
+  <!-- Material Library (admin) -->
+  <div id="materialsSection">
+    <div class="section-title">
+      <h2>材料库</h2>
+      <div class="deco"></div>
+      <p>库存一目了然，自动核算单价</p>
+    </div>
+    <div class="material-section">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div class="chinese" style="font-size:15px;color:#6b5d50;" id="matCountLabel">全部材料</div>
+        <button class="btn-primary" style="padding:8px 20px;border:none;border-radius:8px;cursor:pointer;font-size:13px;background:#c4b4a0;color:#fff;" onclick="openMaterialModal()">+ 录入材料</button>
+      </div>
+      <div class="mat-grid" id="matGrid"></div>
+    </div>
+  </div>
+
+  <!-- Cost Calculator (admin) -->
+  <div id="calcSection">
+    <div class="section-title">
+      <h2>成本计算器</h2>
+      <div class="deco"></div>
+      <p>勾选材料，自动汇总</p>
+    </div>
+    <div style="text-align:center;margin-bottom:40px;">
+      <button class="btn-primary" style="padding:14px 40px;border:none;border-radius:12px;cursor:pointer;font-size:16px;background:#c4b4a0;color:#fff;letter-spacing:2px;" onclick="openCalc()">
+        🧮 打开成本计算器
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Overview (admin) -->
+  <div id="statsSection">
+    <div class="section-title">
+      <h2>数据概览</h2>
+      <div class="deco"></div>
+      <p>经营状况一目了然</p>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+    <div class="lowstock-box" id="lowStockBox" style="display:none;">
+      <h3>⚠️ 库存预警</h3>
+      <div id="lowStockList"></div>
+    </div>
+  </div>
+
+  <!-- Monthly Profit Report (admin) -->
+  <div id="monthsSection">
+    <div class="section-title">
+      <h2>利润报表</h2>
+      <div class="deco"></div>
+      <p>按月份统计销量、营收与利润</p>
+    </div>
+    <div class="overview-grid" id="monthsTotal"></div>
+    <div class="report-box">
+      <table class="report-table">
+        <thead>
+          <tr><th>月份</th><th>销量</th><th>营收</th><th>成本</th><th>利润</th><th>毛利率</th></tr>
+        </thead>
+        <tbody id="monthsBody"></tbody>
+      </table>
+    </div>
+    <div class="report-box" id="salesBox" style="margin-top:24px;">
+      <h3 style="font-size:15px;margin-bottom:14px;color:#6b5d50;">🧾 最近售出记录</h3>
+      <table class="report-table">
+        <thead>
+          <tr><th>作品</th><th>数量</th><th>单价</th><th>利润</th><th>时间</th></tr>
+        </thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- UPYUN Image Manager (admin) -->
+  <div id="upyunSection">
+    <div class="section-title">
+      <h2>图片管理</h2>
+      <div class="deco"></div>
+      <p>浏览 / 删除又拍云存储空间中的图片</p>
+    </div>
+    <div class="upyun-bar">
+      <label style="font-size:13px;color:#6b5d50;">目录</label>
+      <select id="upyunFolder" onchange="refreshUpyun()">
+        <option value="/works">作品图 (/works)</option>
+        <option value="/materials">材料图 (/materials)</option>
+        <option value="/">全部 (/)</option>
+      </select>
+      <button class="admin-only-btn upyun-refresh" onclick="refreshUpyun()">🔄 刷新</button>
+    </div>
+    <div class="upyun-grid" id="upyunGrid"></div>
+    <div id="upyunEmpty" class="upyun-empty" style="display:none;">该目录暂无图片</div>
+    <div id="upyunErr" class="upyun-empty" style="display:none;color:#c0392b;"></div>
+  </div>
+
+  <div class="footer">
+    嘉 · 手作工坊 &nbsp;|&nbsp; 用心记录每一颗珠子 <span>✦</span>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <h2>🔐 管理员登录</h2>
+    <div class="modal-hint">登录后可管理作品、材料与查看利润</div>
+    <div class="form-row">
+      <label>用户名</label>
+      <input type="text" id="loginUser" placeholder="如：sjia" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="form-row">
+      <label>密码</label>
+      <input type="password" id="loginPw" placeholder="请输入密码" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="loginErr"></div>
+    <button class="btn btn-primary" onclick="doLogin()">登录</button>
+    <button class="btn btn-outline" onclick="closeLogin()">取消</button>
+  </div>
+</div>
+
+<!-- Work Modal -->
+<div class="modal-overlay" id="workModal">
+  <div class="modal">
+    <h2 id="workModalTitle">新增作品</h2>
+    <div class="modal-hint">选择用料与数量，系统自动核算成本与利润</div>
+    <input type="hidden" id="workId">
+    <div class="form-grid">
+      <div class="form-row">
+        <label>作品名称</label>
+        <input type="text" id="workName" placeholder="如：星河入梦">
+      </div>
+      <div class="form-row">
+        <label>展示图标 (emoji)</label>
+        <input type="text" id="workEmoji" value="📿" maxlength="4">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>售价 (¥)</label>
+      <input type="number" id="workPrice" value="0" min="0" step="0.01" oninput="updateWorkCostPreview()">
+    </div>
+    <div class="form-row">
+      <label>作品配图</label>
+      <div class="img-upload">
+        <input type="file" id="workImage" accept="image/*" onchange="onWorkImageChange(event)">
+        <button type="button" class="cam-btn" onclick="document.getElementById('workImageCam').click()">📷 拍照</button>
+        <input type="file" id="workImageCam" accept="image/*" capture="environment" style="display:none" onchange="onWorkImageChange(event)">
+      </div>
+      <input type="hidden" id="workImageUrl">
+      <img id="workImgPreview" style="display:none;max-width:100%;max-height:160px;margin-top:8px;border-radius:10px;">
+    </div>
+    <div class="form-row">
+      <label>卡片配色</label>
+      <input type="text" id="workGradient" value="linear-gradient(135deg,#c4b4a0,#d4c5b4)">
+      <div class="swatches" id="gradSwatches"></div>
+    </div>
+    <div class="form-row">
+      <label>用料明细</label>
+      <div id="compList"></div>
+      <button class="add-row-btn" onclick="addCompRow()">+ 添加用料</button>
+    </div>
+    <div class="cost-preview">
+      <span>材料成本：<b id="wcpCost">¥0.00</b></span>
+      <span>预计利润：<b id="wcpProfit">¥0.00</b></span>
+    </div>
+    <button class="btn btn-primary" onclick="saveWork()">保存作品</button>
+    <button class="btn btn-outline" onclick="closeWorkModal()">取消</button>
+  </div>
+</div>
+
+<!-- Material Modal -->
+<div class="modal-overlay" id="materialModal">
+  <div class="modal">
+    <h2 id="materialModalTitle">录入材料</h2>
+    <div class="modal-hint">填写材料名称、单位、单价与库存</div>
+    <input type="hidden" id="materialId">
+    <div class="form-row">
+      <label>材料名称</label>
+      <input type="text" id="matName" placeholder="如：阿富汗白玉 8mm">
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>单位</label>
+        <input type="text" id="matUnit" placeholder="颗 / 米 / 个 / 卷" value="颗">
+      </div>
+      <div class="form-row">
+        <label>单价 (¥/单位)</label>
+        <input type="number" id="matPrice" value="0" min="0" step="0.01">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>当前库存</label>
+      <input type="number" id="matStock" value="0" min="0" step="1">
+    </div>
+    <div class="form-row">
+      <label>材料图片</label>
+      <div class="img-upload">
+        <input type="file" id="matImage" accept="image/*" onchange="onMatImageChange(event)">
+        <button type="button" class="cam-btn" onclick="document.getElementById('matImageCam').click()">📷 拍照</button>
+        <input type="file" id="matImageCam" accept="image/*" capture="environment" style="display:none" onchange="onMatImageChange(event)">
+      </div>
+      <input type="hidden" id="matImageUrl">
+      <img id="matImgPreview" style="display:none;max-width:100%;max-height:120px;margin-top:8px;border-radius:10px;">
+    </div>
+    <button class="btn btn-primary" onclick="saveMaterial()">保存材料</button>
+    <button class="btn btn-outline" onclick="closeMaterialModal()">取消</button>
+  </div>
+</div>
+
+<!-- Calculator Modal -->
+<div class="calc-overlay" id="calcModal">
+  <div class="calc-modal">
+    <h2>🧮 作品成本计算</h2>
+    <div class="calc-hint">填写用量，自动汇总成本</div>
+    <div id="calcFields"></div>
+    <div class="calc-total-section">
+      <div class="row"><span>材料成本</span><span id="calcTotalCost">¥0.00</span></div>
+      <div style="display:flex;gap:12px;margin-top:8px;">
+        <div style="flex:1;">
+          <div style="font-size:12px;color:#b0a090;margin-bottom:4px;">售价</div>
+          <input type="number" value="0" id="calcSellPrice" oninput="calcModalTotal()" style="width:100%;padding:8px 12px;border:1.5px solid #ece5dd;border-radius:8px;font-size:18px;font-weight:600;text-align:center;outline:none;">
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:12px;color:#b0a090;margin-bottom:4px;">利润</div>
+          <div id="calcProfit" style="font-size:20px;font-weight:700;color:#5a8f6a;text-align:center;padding:6px 0;">¥0.00</div>
+        </div>
+      </div>
+      <button class="btn-primary btn" onclick="calcToWork()">✅ 登记为作品</button>
+      <button class="btn-outline btn" onclick="closeCalc()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GRADIENT_PRESETS = [
+    'linear-gradient(135deg,#d4a574,#e8c9a6)',
+    'linear-gradient(135deg,#8e44ad,#a569bd)',
+    'linear-gradient(135deg,#c0392b,#e67e22)',
+    'linear-gradient(135deg,#2c3e7a,#5b7db5)',
+    'linear-gradient(135deg,#2d6a4f,#52b788)',
+    'linear-gradient(135deg,#7f8c8d,#bdc3c7)'
+  ];
+
+  const state = {
+    token: localStorage.getItem('jz_token') || '',
+    username: localStorage.getItem('jz_user') || '',
+    isAdmin: false,
+    works: [],
+    materials: []
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function authHeader() {
+    return state.token ? { 'Authorization': 'Bearer ' + state.token } : {};
+  }
+  async function api(method, path, body) {
+    const opt = { method, headers: { 'Content-Type': 'application/json', ...authHeader() } };
+    if (body) opt.body = JSON.stringify(body);
+    const r = await fetch(path, opt);
+    let data = {};
+    try { data = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(data.error || ('请求失败 (' + r.status + ')'));
+    return data;
+  }
+  function fmt(n) { return '¥' + (Number(n) || 0).toFixed(2); }
+  function applyAdminUI() {
+    document.body.classList.toggle('is-admin', state.isAdmin);
+  }
+
+  // ---------- 初始化 ----------
+  async function init() {
+    if (state.token) {
+      try { await api('GET', '/api/stats'); state.isAdmin = true; }
+      catch (e) { state.token = ''; localStorage.removeItem('jz_token'); state.isAdmin = false; }
+    }
+    applyAdminUI();
+    if (state.isAdmin) document.getElementById('adminBadge').textContent = localStorage.getItem('jz_user') || '管理员';
+    renderGradSwatches();
+    await refreshWorks();
+    if (state.isAdmin) { await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales(); await refreshUpyun(); }
+  }
+
+  async function refreshWorks() {
+    const { works } = await api('GET', '/api/works');
+    state.works = works;
+    document.getElementById('sbWorks').textContent = works.length;
+    renderGallery();
+  }
+
+  function renderGallery() {
+    const g = document.getElementById('gallery');
+    g.innerHTML = state.works.map(w => {
+      const admin = state.isAdmin;
+      const back = admin ? `
+        <div class="work-back">
+          <h4>📋 ${esc(w.name)} · 成本明细</h4>
+          <div class="material-list">
+            ${w.components.map(c => `<div class="mat-row"><span>${esc(c.materialName)} ×${c.qty}${esc(c.unit)}</span><span>${fmt(c.cost)}</span></div>`).join('')}
+            <div class="total-row"><span>成本总计</span><span>${fmt(w.cost)}</span></div>
+            <div class="profit-row"><span>售价 ${fmt(w.price)}</span><span>利润 ${fmt(w.profit)}</span></div>
+          </div>
+          <div class="back-hint">点击返回 ←</div>
+        </div>` : '';
+      const costTag = admin ? `<div class="cost-tag">材料成本 <span>${fmt(w.cost)}</span> · 利润 <span>${fmt(w.profit)}</span></div>` : '';
+      const actions = admin ? `<div class="admin-actions">
+          <button onclick="event.stopPropagation();recordSale('${w.id}')">售出</button>
+          <button onclick="event.stopPropagation();editWork('${w.id}')">编辑</button>
+          <button onclick="event.stopPropagation();deleteWork('${w.id}')">删除</button>
+        </div>` : '';
+      return `
+        <div class="work-card ${admin ? 'admin' : ''}" ${admin ? `onclick="this.classList.toggle('flipped')"` : ''}>
+          <div class="work-front">
+            <div class="work-img" style="background:${esc(w.gradient)}">${w.imageUrl ? `<img class="work-photo" src="${esc(w.imageUrl)}" alt="${esc(w.name)}">` : `<span>${esc(w.emoji)}</span>`}<div class="overlay"></div></div>
+            <div class="work-info">
+              <h3>${esc(w.name)}</h3>
+              <div class="meta"><span>${esc(w.materialSummary)}</span><span class="price">${fmt(w.price)}</span></div>
+              ${costTag}
+              ${actions}
+            </div>
+          </div>
+          ${back}
+        </div>`;
+    }).join('') || '<p style="grid-column:1/-1;text-align:center;color:#b0a090;">暂无作品</p>';
+  }
+
+  // ---------- 登录 / 退出 ----------
+  function openLogin() { document.getElementById('loginErr').textContent = ''; document.getElementById('loginPw').value = ''; document.getElementById('loginModal').classList.add('show'); document.getElementById('loginPw').focus(); }
+  function closeLogin() { document.getElementById('loginModal').classList.remove('show'); }
+  async function doLogin() {
+    const user = document.getElementById('loginUser').value.trim();
+    const pw = document.getElementById('loginPw').value;
+    try {
+      const { token, username } = await api('POST', '/api/login', { username: user, password: pw });
+      state.token = token; state.username = username;
+      localStorage.setItem('jz_token', token); localStorage.setItem('jz_user', username);
+      state.isAdmin = true;
+      document.getElementById('adminBadge').textContent = username;
+      applyAdminUI(); closeLogin();
+      await refreshWorks(); await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales();
+    } catch (e) { document.getElementById('loginErr').textContent = e.message; }
+  }
+  async function doLogout() {
+    try { await api('POST', '/api/logout'); } catch (e) {}
+    state.token = ''; state.isAdmin = false; state.username = '';
+    localStorage.removeItem('jz_token'); localStorage.removeItem('jz_user');
+    document.getElementById('adminBadge').textContent = '管理员';
+    applyAdminUI(); await refreshWorks();
+  }
+
+  // ---------- 材料 ----------
+  async function refreshMaterials() {
+    const { materials } = await api('GET', '/api/materials');
+    state.materials = materials;
+    document.getElementById('sbMats').textContent = materials.length;
+    document.getElementById('matCountLabel').textContent = '全部材料 · ' + materials.length + ' 种';
+    renderMaterials();
+  }
+  function renderMaterials() {
+    const grid = document.getElementById('matGrid');
+    grid.innerHTML = state.materials.map(m => {
+      const low = m.stock <= 10;
+      return `
+        <div class="mat-tile ${low ? 'low' : ''}">
+          <div class="circle" style="background:${GRADIENT_PRESETS[0]};"></div>
+          <div class="info">
+            <div class="name">${esc(m.name)}</div>
+            <div class="detail">库存 ${m.stock}${esc(m.unit)}</div>
+            <div class="price">${fmt(m.unitPrice)}/${esc(m.unit)}</div>
+          </div>
+          <div class="mat-actions">
+            <button onclick="editMaterial('${m.id}')">改</button>
+            <button onclick="deleteMaterial('${m.id}')">删</button>
+          </div>
+        </div>`;
+    }).join('') || '<p style="color:#b0a090;">暂无材料</p>';
+  }
+  function openMaterialModal(id) {
+    document.getElementById('materialModalTitle').textContent = id ? '编辑材料' : '录入材料';
+    if (id) {
+      const m = state.materials.find(x => x.id === id);
+      document.getElementById('materialId').value = m.id;
+      document.getElementById('matName').value = m.name;
+      document.getElementById('matUnit').value = m.unit;
+      document.getElementById('matPrice').value = m.unitPrice;
+      document.getElementById('matStock').value = m.stock;
+      setMatImage(m.imageUrl || '');
+    } else {
+      document.getElementById('materialId').value = '';
+      document.getElementById('matName').value = '';
+      document.getElementById('matUnit').value = '颗';
+      document.getElementById('matPrice').value = '0';
+      document.getElementById('matStock').value = '0';
+      setMatImage('');
+    }
+    document.getElementById('materialModal').classList.add('show');
+  }
+  function closeMaterialModal() { document.getElementById('materialModal').classList.remove('show'); }
+  function editMaterial(id) { openMaterialModal(id); }
+  async function deleteMaterial(id) {
+    if (!confirm('确定删除该材料？')) return;
+    await api('DELETE', '/api/materials/' + id);
+    await refreshMaterials(); await refreshWorks(); await refreshStats();
+  }
+  async function saveMaterial() {
+    const id = document.getElementById('materialId').value;
+    const body = {
+      name: document.getElementById('matName').value.trim(),
+      unit: document.getElementById('matUnit').value.trim() || '个',
+      unitPrice: parseFloat(document.getElementById('matPrice').value) || 0,
+      stock: parseFloat(document.getElementById('matStock').value) || 0,
+      imageUrl: document.getElementById('matImageUrl').value.trim() || ''
+    };
+    if (!body.name) { alert('请填写材料名称'); return; }
+    if (id) await api('PUT', '/api/materials/' + id, body);
+    else await api('POST', '/api/materials', body);
+    closeMaterialModal();
+    await refreshMaterials();
+  }
+
+  // ---------- 作品（增删改） ----------
+  function renderGradSwatches() {
+    document.getElementById('gradSwatches').innerHTML = GRADIENT_PRESETS.map(g =>
+      `<div class="sw" style="background:${g}" onclick="document.getElementById('workGradient').value='${g}'"></div>`).join('');
+  }
+  function addCompRow(materialId, qty) {
+    const sel = `<select class="compMat" onchange="updateWorkCostPreview()">${state.materials.map(m => `<option value="${m.id}" ${materialId === m.id ? 'selected' : ''}>${esc(m.name)} (${fmt(m.unitPrice)}/${esc(m.unit)})</option>`).join('')}</select>`;
+    const row = document.createElement('div');
+    row.className = 'comp-row';
+    row.innerHTML = sel + `<input type="number" class="compQty" value="${qty || 0}" min="0" step="0.1" placeholder="数量" oninput="updateWorkCostPreview()">` + `<button class="del" onclick="this.parentNode.remove();updateWorkCostPreview()">×</button>`;
+    document.getElementById('compList').appendChild(row);
+  }
+  // 实时核算作品材料成本与预计利润（切换材料/改数量/改售价时自动刷新）
+  function updateWorkCostPreview() {
+    let cost = 0;
+    document.querySelectorAll('#compList .comp-row').forEach(row => {
+      const mat = state.materials.find(m => m.id === row.querySelector('.compMat').value);
+      const qty = parseFloat(row.querySelector('.compQty').value) || 0;
+      if (mat) cost += mat.unitPrice * qty;
+    });
+    const price = parseFloat(document.getElementById('workPrice').value) || 0;
+    const profit = price - cost;
+    document.getElementById('wcpCost').textContent = fmt(cost);
+    document.getElementById('wcpProfit').textContent = (profit >= 0 ? '' : '-') + fmt(Math.abs(profit));
+    document.getElementById('wcpProfit').style.color = profit >= 0 ? '#5a8f6a' : '#c06a5a';
+  }
+  function openWorkModal(id) {
+    document.getElementById('workModalTitle').textContent = id ? '编辑作品' : '新增作品';
+    const list = document.getElementById('compList');
+    list.innerHTML = '';
+    if (id) {
+      const w = state.works.find(x => x.id === id);
+      document.getElementById('workId').value = w.id;
+      document.getElementById('workName').value = w.name;
+      document.getElementById('workEmoji').value = w.emoji || '📿';
+      document.getElementById('workPrice').value = w.price;
+      document.getElementById('workGradient').value = w.gradient;
+      setWorkImage(w.imageUrl || '');
+      (w.components || []).forEach(c => {
+        const mat = state.materials.find(m => m.name === c.materialName);
+        addCompRow(mat ? mat.id : '', c.qty);
+      });
+    } else {
+      document.getElementById('workId').value = '';
+      document.getElementById('workName').value = '';
+      document.getElementById('workEmoji').value = '📿';
+      document.getElementById('workPrice').value = '0';
+      document.getElementById('workGradient').value = GRADIENT_PRESETS[Math.floor(Math.random()*GRADIENT_PRESETS.length)];
+    }
+    if (!list.children.length) addCompRow();
+    updateWorkCostPreview();
+    document.getElementById('workModal').classList.add('show');
+  }
+  function closeWorkModal() { document.getElementById('workModal').classList.remove('show'); }
+  function editWork(id) { openWorkModal(id); }
+  async function deleteWork(id) {
+    if (!confirm('确定删除该作品？')) return;
+    await api('DELETE', '/api/works/' + id);
+    await refreshWorks(); await refreshStats();
+  }
+  async function saveWork() {
+    const id = document.getElementById('workId').value;
+    const components = [];
+    document.querySelectorAll('#compList .comp-row').forEach(row => {
+      const materialId = row.querySelector('.compMat').value;
+      const qty = parseFloat(row.querySelector('.compQty').value) || 0;
+      if (materialId && qty > 0) components.push({ materialId, qty });
+    });
+    const body = {
+      name: document.getElementById('workName').value.trim(),
+      emoji: document.getElementById('workEmoji').value.trim() || '📿',
+      price: parseFloat(document.getElementById('workPrice').value) || 0,
+      gradient: document.getElementById('workGradient').value.trim() || GRADIENT_PRESETS[0],
+      imageUrl: document.getElementById('workImageUrl').value.trim() || '',
+      components
+    };
+    if (!body.name) { alert('请填写作品名称'); return; }
+    if (id) await api('PUT', '/api/works/' + id, body);
+    else await api('POST', '/api/works', body);
+    closeWorkModal();
+    await refreshWorks(); await refreshStats();
+  }
+
+  // ---------- 作品配图（又拍云直传） ----------
+  function setWorkImage(url) {
+    document.getElementById('workImageUrl').value = url;
+    const prev = document.getElementById('workImgPreview');
+    if (url) { prev.src = url; prev.style.display = 'block'; }
+    else { prev.src = ''; prev.style.display = 'none'; }
+  }
+  function setMatImage(url) {
+    document.getElementById('matImageUrl').value = url;
+    const prev = document.getElementById('matImgPreview');
+    if (url) { prev.src = url; prev.style.display = 'block'; }
+    else { prev.src = ''; prev.style.display = 'none'; }
+  }
+  // 统一图片上传：又拍云已配置则直传云端，否则临时用 dataURL 存储（配置后会自动走云端）
+  async function uploadImage(file) {
+    const cfg = await api('POST', '/api/upload', { fileName: file.name });
+    if (cfg.configured) {
+      const fd = new FormData();
+      fd.append('policy', cfg.policy);
+      fd.append('signature', cfg.signature);
+      fd.append('bucket', cfg.bucket);
+      fd.append('file', file);
+      const r = await fetch(cfg.uploadUrl, { method: 'POST', body: fd });
+      if (!r.ok) throw new Error('上传失败 (' + r.status + ')');
+      return cfg.fileUrl;
+    }
+    return await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  async function onWorkImageChange(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    try { setWorkImage(await uploadImage(file)); }
+    catch (err) { alert('图片上传失败：' + err.message); }
+  }
+  async function onMatImageChange(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    try { setMatImage(await uploadImage(file)); }
+    catch (err) { alert('图片上传失败：' + err.message); }
+  }
+
+  // ---------- 又拍云图片管理（浏览 / 删除） ----------
+  async function refreshUpyun() {
+    const grid = document.getElementById('upyunGrid');
+    const empty = document.getElementById('upyunEmpty');
+    const err = document.getElementById('upyunErr');
+    const folder = document.getElementById('upyunFolder').value;
+    empty.style.display = 'none'; err.style.display = 'none';
+    try {
+      const data = await api('GET', '/api/upyun/files?folder=' + encodeURIComponent(folder));
+      const files = data.files || [];
+      if (!files.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+      grid.innerHTML = files.map(f => `
+        <div class="upyun-card">
+          <img src="${f.url}" alt="${esc(f.name)}" loading="lazy"
+               onerror="this.style.opacity=0.3;this.alt='图片地址暂不可访问（需配置域名）';">
+          <div class="meta">${esc(f.name)}<br>${(f.length/1024).toFixed(1)} KB</div>
+          <button class="del" onclick="deleteUpyun('${esc(data.folder + f.name)}')">🗑 删除</button>
+        </div>`).join('');
+    } catch (e) {
+      err.textContent = '加载失败：' + e.message; err.style.display = 'block';
+    }
+  }
+  async function deleteUpyun(path) {
+    if (!confirm('确定删除该图片？此操作不可恢复。\n' + path)) return;
+    try {
+      await api('DELETE', '/api/upyun/files', { path });
+      await refreshUpyun();
+    } catch (e) { alert('删除失败：' + e.message); }
+  }
+
+  // ---------- 标记售出 ----------
+  async function recordSale(id) {
+    const qty = parseInt(prompt('售出数量？', '1') || '1', 10);
+    if (!qty || qty <= 0) return;
+    try {
+      await api('POST', '/api/sales', { workId: id, quantity: qty });
+      await refreshWorks(); await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales();
+    } catch (e) { alert(e.message); }
+  }
+
+  // ---------- 月度利润报表 / 售出记录 ----------
+  async function refreshMonths() {
+    const { months, total } = await api('GET', '/api/months');
+    document.getElementById('monthsTotal').innerHTML = `
+      <div class="ov-card"><div class="num">${total.qty}</div><div class="lbl">总销量</div></div>
+      <div class="ov-card green"><div class="num">${fmt(total.profit)}</div><div class="lbl">总利润</div></div>
+      <div class="ov-card"><div class="num">${fmt(total.revenue)}</div><div class="lbl">总营收</div></div>
+      <div class="ov-card"><div class="num">${total.revenue > 0 ? Math.round(total.profit / total.revenue * 100) : 0}%</div><div class="lbl">毛利率</div></div>`;
+    document.getElementById('monthsBody').innerHTML = (months.length ? months : []).map(m => {
+      const margin = m.revenue > 0 ? Math.round(m.profit / m.revenue * 100) : 0;
+      return `<tr><td>${m.month}</td><td>${m.qty}</td><td>${fmt(m.revenue)}</td><td>${fmt(m.cost)}</td><td class="profit">${fmt(m.profit)}</td><td>${margin}%</td></tr>`;
+    }).join('') || '<tr><td colspan="6" style="text-align:center;color:#b0a090;">暂无售出记录</td></tr>';
+  }
+  async function refreshSales() {
+    const { sales } = await api('GET', '/api/sales');
+    document.getElementById('salesBody').innerHTML = (sales || []).map(s => {
+      const profit = (s.unit_price - s.unit_cost) * s.quantity;
+      const t = new Date(s.sold_at).toLocaleString('zh-CN');
+      return `<tr><td>${esc(s.work_name)} ${esc(s.work_emoji || '')}</td><td>${s.quantity}</td><td>${fmt(s.unit_price)}</td><td class="profit">${fmt(profit)}</td><td style="color:#b0a090;font-size:12px;">${t}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" style="text-align:center;color:#b0a090;">暂无记录</td></tr>';
+  }
+
+  // ---------- 计算器 ----------
+  function openCalc() {
+    const fields = document.getElementById('calcFields');
+    fields.innerHTML = state.materials.map((m, i) =>
+      `<div class="calc-field" data-i="${i}">
+        <span class="name">${esc(m.name)}</span>
+        <span style="font-size:12px;color:#b0a090;">${fmt(m.unitPrice)}</span>
+        <input type="number" value="0" min="0" step="0.1" class="calc-qty" oninput="calcModalTotal()">
+        <span class="unit">${esc(m.unit)}</span>
+        <span class="subtotal" style="font-weight:600;min-width:48px;text-align:right;">¥0.00</span>
+      </div>`).join('');
+    document.getElementById('calcSellPrice').value = '0';
+    calcModalTotal();
+    document.getElementById('calcModal').classList.add('show');
+  }
+  function closeCalc() { document.getElementById('calcModal').classList.remove('show'); }
+  function calcModalTotal() {
+    const rows = document.querySelectorAll('#calcFields .calc-field');
+    let total = 0;
+    rows.forEach(row => {
+      const i = row.dataset.i;
+      const qty = parseFloat(row.querySelector('.calc-qty').value) || 0;
+      const price = state.materials[i].unitPrice;
+      const sub = qty * price;
+      total += sub;
+      row.querySelector('.subtotal').textContent = fmt(sub);
+    });
+    document.getElementById('calcTotalCost').textContent = fmt(total);
+    const sell = parseFloat(document.getElementById('calcSellPrice').value) || 0;
+    const profit = sell - total;
+    const pe = document.getElementById('calcProfit');
+    pe.textContent = fmt(profit);
+    pe.style.color = profit >= 0 ? '#5a8f6a' : '#c0392b';
+  }
+  function calcToWork() {
+    const rows = document.querySelectorAll('#calcFields .calc-field');
+    const components = [];
+    rows.forEach(row => {
+      const i = row.dataset.i;
+      const qty = parseFloat(row.querySelector('.calc-qty').value) || 0;
+      if (qty > 0) components.push({ materialId: state.materials[i].id, qty });
+    });
+    const price = parseFloat(document.getElementById('calcSellPrice').value) || 0;
+    closeCalc();
+    openWorkModal();
+    document.getElementById('workPrice').value = price;
+    const list = document.getElementById('compList');
+    list.innerHTML = '';
+    components.forEach(c => addCompRow(c.materialId, c.qty));
+    if (!components.length) addCompRow();
+  }
+
+  // ---------- 统计 ----------
+  async function refreshStats() {
+    const s = await api('GET', '/api/stats');
+    document.getElementById('sbProfit').textContent = fmt(s.totalProfit);
+    document.getElementById('sbMargin').textContent = s.margin + '%';
+    const grid = document.getElementById('overviewGrid');
+    grid.innerHTML = `
+      <div class="ov-card"><div class="num">${s.workCount}</div><div class="lbl">作品数</div></div>
+      <div class="ov-card"><div class="num">${s.materialCount}</div><div class="lbl">材料种类</div></div>
+      <div class="ov-card green"><div class="num">${fmt(s.totalProfit)}</div><div class="lbl">总利润</div></div>
+      <div class="ov-card"><div class="num">${s.margin}%</div><div class="lbl">毛利率</div></div>`;
+    const box = document.getElementById('lowStockBox');
+    const list = document.getElementById('lowStockList');
+    if (s.lowStock && s.lowStock.length) {
+      box.style.display = 'block';
+      list.innerHTML = s.lowStock.map(m => `<div class="ls-row"><span>${esc(m.name)}</span><span class="warn">仅剩 ${m.stock}${esc(m.unit)}</span></div>`).join('');
+    } else { box.style.display = 'none'; }
+  }
+
+  // ---------- 通用 ----------
+  function scrollToSection(id) {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+  document.querySelectorAll('.modal-overlay, .calc-overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); });
+  });
+
+  init();
+</script>
+</body>
+</html>

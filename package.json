@@ -1,0 +1,13 @@
+{
+  "name": "jia-bead-studio",
+  "version": "2.0.0",
+  "description": "嘉·手作 · 作品展示 + 仓管 + 利润核算（Cloudflare Pages/Worker + D1 + 又拍云）",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,20 @@
+name = "jia-bead-studio"
+main = "src/index.js"
+compatibility_date = "2025-07-01"
+
+# D1 数据库：本地用占位 id，部署前在 Cloudflare 后台创建真实库并替换 database_id
+[[d1_databases]]
+binding = "DB"
+database_name = "jia_studio"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# 静态资源（前端 index.html 等放在 public/）
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# 又拍云（图片存储）环境变量：部署时在 Cloudflare 后台 Variables 中设置
+# UPYUN_OPERATOR = "你的操作员名"
+# UPYUN_PASSWORD = "操作员密码"
+# UPYUN_BUCKET   = "你的空间名"
+# UPYUN_DOMAIN   = "https://你的空间.b0.upaiyun.com"
