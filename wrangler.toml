@@ -2,11 +2,11 @@ name = "jia-bead-studio"
 main = "src/index.js"
 compatibility_date = "2025-07-01"
 
-# D1 数据库：本地用占位 id，部署前在 Cloudflare 后台创建真实库并替换 database_id
+# D1 数据库：已在 Cloudflare 后台创建（name=jia_studio）
 [[d1_databases]]
 binding = "DB"
 database_name = "jia_studio"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "f3706783-e9f5-4d96-b8bb-7eb76ccee2d3"
 
 # 静态资源（前端 index.html 等放在 public/）
 [assets]
