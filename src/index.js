@@ -313,7 +313,8 @@ async function handleApi(req, env, url) {
       if (!r.res.ok) return json({ error: '又拍云列目录失败 (' + r.res.status + ')', raw: await r.res.text() }, 502);
       const data = await r.res.json().catch(() => ({ files: [] }));
       const domain = (env.UPYUN_DOMAIN || '').replace(/\/$/, '');
-      const files = (data.files || []).map(f => ({
+      // 过滤掉子文件夹（upyun 目录列表会把子目录也返回，type=F 表示文件夹），只显示真实图片
+      const files = (data.files || []).filter(f => f.type !== 'F').map(f => ({
         name: f.name,
         url: domain + folder + f.name,
         length: f.length,
