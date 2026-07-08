@@ -327,6 +327,10 @@ async function handleApi(req, env, url) {
       const path = '/' + env.UPYUN_BUCKET + folder;
       const r = await upyunRest(env, 'GET', path, { accept: 'application/json' });
       if (r.error) return json({ error: r.error }, 500);
+      if (r.res.status === 404) {
+        // 目录不存在（又拍云对未创建/空目录返回 404），视为空目录而非错误
+        return json({ folder, files: [] });
+      }
       if (!r.res.ok) return json({ error: '又拍云列目录失败 (' + r.res.status + ')', raw: await r.res.text() }, 502);
       const data = await r.res.json().catch(() => ({ files: [] }));
       const domain = (env.UPYUN_DOMAIN || '').replace(/\/$/, '');
