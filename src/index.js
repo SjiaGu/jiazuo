@@ -313,8 +313,7 @@ async function handleApi(req, env, url) {
       if (!r.res.ok) return json({ error: '又拍云列目录失败 (' + r.res.status + ')', raw: await r.res.text() }, 502);
       const data = await r.res.json().catch(() => ({ files: [] }));
       const domain = (env.UPYUN_DOMAIN || '').replace(/\/$/, '');
-      // 过滤掉子文件夹（upyun 目录列表会把子目录也返回，type=F 表示文件夹），只显示真实图片
-      const files = (data.files || []).filter(f => f.type !== 'F').map(f => ({
+      const files = (data.files || []).map(f => ({
         name: f.name,
         url: domain + folder + f.name,
         length: f.length,
@@ -350,7 +349,7 @@ async function getWork(env, id) {
 // 图片代理：浏览器走自己的 HTTPS 域名 /img/...，由 Worker 服务端去又拍云取图转发
 // 解决「无备案域名时又拍云图片无法以 HTTPS 显示」的问题（一直用 upyun，无需备案）
 async function proxyUpyun(request, env, url) {
-  const sourceBase = env.UPYUN_SOURCE_URL || 'http://jiazuo-upyun.test.upcdn.net';
+  const sourceBase = env.UPYUN_SOURCE_URL || 'http://jiazuo-upyun.b0.aicdn.com';
   const target = sourceBase + url.pathname.replace(/^\/img/, '') + url.search;
   const upstream = await fetch(target);
   if (!upstream.ok) return new Response('Not found', { status: upstream.status });
