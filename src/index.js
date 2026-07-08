@@ -95,12 +95,12 @@ async function upyunSign(env, ext, folder) {
   };
   const policy = b64(JSON.stringify(policyObj));
   const signature = await md5hex(policy + '&' + formSecret);
-  return { policy, signature, bucket, uploadUrl: 'https://v0.api.upyun.com/' + bucket, fileUrl: domain.replace(/\/$/, '') + saveKey };
+  return { policy, signature, bucket, saveKey, uploadUrl: 'https://v0.api.upyun.com/' + bucket, fileUrl: domain.replace(/\/$/, '') + saveKey };
 }
 
 // 又拍云 REST API（文件管理：列目录 / 删除）
 // 签名：MD5( METHOD & PATH & DATE & CONTENT-LENGTH & MD5(password) )，头部 Authorization: UPYUN operator:signature
-async function upyunRest(env, method, path, { accept, body } = {}) {
+async function upyunRest(env, method, path, { accept, body, contentType } = {}) {
   const operator = env.UPYUN_OPERATOR, password = env.UPYUN_PASSWORD, bucket = env.UPYUN_BUCKET;
   if (!operator || !password || !bucket) {
     return { error: '又拍云 REST 凭据未配置（需 UPYUN_OPERATOR / UPYUN_PASSWORD / UPYUN_BUCKET）' };
@@ -116,6 +116,7 @@ async function upyunRest(env, method, path, { accept, body } = {}) {
     'Content-Length': String(contentLength)
   };
   if (accept) headers['Accept'] = accept;
+  if (contentType) headers['Content-Type'] = contentType;
   const res = await fetch('https://v0.api.upyun.com' + path, { method, headers, body: body || undefined });
   return { res };
 }
@@ -302,18 +303,16 @@ async function handleApi(req, env, url) {
       // 又拍云尚未配置：返回 configured:false，前端自动降级为本地 dataURL 存储
       return json({ configured: false });
     }
-    // 经 Worker 服务端代理上传到又拍云，规避浏览器直传的跨域(CORS)限制
+    // 经 Worker 服务端用 REST API (PUT) 上传到又拍云，字节精确、无跨域问题
     try {
       if (!b.data) return json({ configured: false });
       const bin = Uint8Array.from(atob(b.data), c => c.charCodeAt(0));
-      const fd = new FormData();
-      fd.append('policy', sign.policy);
-      fd.append('signature', sign.signature);
-      fd.append('file', new Blob([bin], { type: b.mime || 'application/octet-stream' }), b.fileName || 'upload.bin');
-      const up = await fetch(sign.uploadUrl, { method: 'POST', body: fd });
-      if (!up.ok) {
-        const txt = await up.text();
-        return json({ error: '又拍云上传失败 (' + up.status + '): ' + txt.slice(0, 300) }, 502);
+      const path = '/' + env.UPYUN_BUCKET + sign.saveKey;
+      const up = await upyunRest(env, 'PUT', path, { body: bin, contentType: b.mime || 'application/octet-stream' });
+      if (up.error) return json({ error: up.error }, 500);
+      if (!up.res.ok) {
+        const txt = await up.res.text();
+        return json({ error: '又拍云上传失败 (' + up.res.status + '): ' + txt.slice(0, 300) }, 502);
       }
       return json({ configured: true, fileUrl: sign.fileUrl });
     } catch (e) {
