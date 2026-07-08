@@ -1168,25 +1168,19 @@
     if (url) { prev.src = url; prev.style.display = 'block'; }
     else { prev.src = ''; prev.style.display = 'none'; }
   }
-  // 统一图片上传：又拍云已配置则直传云端，否则临时用 dataURL 存储（配置后会自动走云端）
+  // 统一图片上传：又拍云已配置则把图片发给后端代理上传到云端，
+  // 否则降级为本地 dataURL（配置后会自动走云端）
   async function uploadImage(file, folder) {
-    const cfg = await api('POST', '/api/upload', { fileName: file.name, folder });
-    if (cfg.configured) {
-      const fd = new FormData();
-      fd.append('policy', cfg.policy);
-      fd.append('signature', cfg.signature);
-      fd.append('bucket', cfg.bucket);
-      fd.append('file', file);
-      const r = await fetch(cfg.uploadUrl, { method: 'POST', body: fd });
-      if (!r.ok) throw new Error('上传失败 (' + r.status + ')');
-      return cfg.fileUrl;
-    }
-    return await new Promise((res, rej) => {
+    const dataUrl = await new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => res(fr.result);
       fr.onerror = rej;
       fr.readAsDataURL(file);
     });
+    const data = dataUrl.split(',')[1] || '';
+    const cfg = await api('POST', '/api/upload', { fileName: file.name, folder, mime: file.type, data });
+    if (cfg.configured) return cfg.fileUrl;   // 后端已代理上传到又拍云
+    return dataUrl;                            // 未配置又拍云 → 降级本地 dataURL
   }
   async function onWorkImageChange(e) {
     const file = e.target.files[0];

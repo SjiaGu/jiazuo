@@ -302,7 +302,23 @@ async function handleApi(req, env, url) {
       // 又拍云尚未配置：返回 configured:false，前端自动降级为本地 dataURL 存储
       return json({ configured: false });
     }
-    return json({ configured: true, ...sign });
+    // 经 Worker 服务端代理上传到又拍云，规避浏览器直传的跨域(CORS)限制
+    try {
+      if (!b.data) return json({ configured: false });
+      const bin = Uint8Array.from(atob(b.data), c => c.charCodeAt(0));
+      const fd = new FormData();
+      fd.append('policy', sign.policy);
+      fd.append('signature', sign.signature);
+      fd.append('file', new Blob([bin], { type: b.mime || 'application/octet-stream' }), b.fileName || 'upload.bin');
+      const up = await fetch(sign.uploadUrl, { method: 'POST', body: fd });
+      if (!up.ok) {
+        const txt = await up.text();
+        return json({ error: '又拍云上传失败 (' + up.status + '): ' + txt.slice(0, 300) }, 502);
+      }
+      return json({ configured: true, fileUrl: sign.fileUrl });
+    } catch (e) {
+      return json({ error: '上传处理异常: ' + e.message }, 500);
+    }
   }
 
   // 又拍云文件管理（列目录 / 删除），需管理员登录
