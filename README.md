@@ -104,15 +104,11 @@ wrangler deploy
 > 注意：表单上传要求先在控制台开启「文件密钥」，否则上传会报 `form api disabled`。
 > 又拍云 `test.upcdn.net` 为测试域名（仅供测试，可能限速/回收），长期生产建议自备备案域名并改用 `https://img.你的域名.com`。
 
-## 默认管理员账号（见 `migrations/0001_init.sql`）
+## 默认管理员账号
 
-| 用户名 | 密码 |
-|---|---|
-| `sjia` | `666888` |
-| `drbin` | `pai530` |
-
-> 上线后请尽快修改密码：编辑 `migrations/0001_init.sql` 中对应的 `password_hash`
-> （用 `sha256(密码 + 'jia_studio_salt_v2')` 重新生成），重新执行迁移。
+> 系统预置的管理员账号在 `migrations/0001_init.sql` 中（含 `sjia`、`drbin` 两个用户）。
+> 出于安全考虑此处不列出明文密码，**上线后请尽快修改密码**：编辑 `migrations/0001_init.sql`
+> 中对应的 `password_hash`（用 `sha256(密码 + 'jia_studio_salt_v2')` 重新生成），重新执行迁移。
 
 ## 常用命令
 
