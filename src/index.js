@@ -346,11 +346,31 @@ async function getWork(env, id) {
   return { work: enrichWork(w, true, mmap) };
 }
 
+// 图片代理：浏览器走自己的 HTTPS 域名 /img/...，由 Worker 服务端去又拍云取图转发
+// 解决「无备案域名时又拍云图片无法以 HTTPS 显示」的问题（一直用 upyun，无需备案）
+async function proxyUpyun(request, env, url) {
+  const sourceBase = env.UPYUN_SOURCE_URL || 'http://jiazuo-upyun.test.upcdn.net';
+  const target = sourceBase + url.pathname.replace(/^\/img/, '') + url.search;
+  const upstream = await fetch(target);
+  if (!upstream.ok) return new Response('Not found', { status: upstream.status });
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'Content-Type': upstream.headers.get('Content-Type') || 'image/jpeg',
+      'Cache-Control': 'public, max-age=86400',
+      'Access-Control-Allow-Origin': '*'
+    }
+  });
+}
+
 // ---------------- 入口 ----------------
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith('/img/')) {
+        return await proxyUpyun(request, env, url);
+      }
       if (url.pathname.startsWith('/api/')) {
         return await handleApi(request, env, url);
       }

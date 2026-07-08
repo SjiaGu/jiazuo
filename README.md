@@ -95,12 +95,14 @@ wrangler deploy
 | `UPYUN_OPERATOR` | 又拍云操作员名 |
 | `UPYUN_PASSWORD` | 又拍云操作员密码 |
 | `UPYUN_BUCKET` | 又拍云空间名 |
-| `UPYUN_DOMAIN` | 又拍云空间访问域名（如 `https://xxx.b0.upaiyun.com`） |
+| `UPYUN_DOMAIN` | 图片**对外访问前缀**。`/img` 表示走本 Worker 的 HTTPS 图片代理（**无需备案域名**，浏览器请求 `https://你的worker.workers.dev/img/...` 由 Worker 去又拍云取图转发）；若有自己备案域名则填 `https://img.你的域名.com` |
+| `UPYUN_SOURCE_URL` | 又拍云图片**真实源站**（Worker 服务端 fetch 用，不经过浏览器）。无备案域名时填 `http://jiazuo-upyun.test.upcdn.net`；有备案域名时填同 `UPYUN_DOMAIN` 的 HTTPS 地址 |
 | `UPYUN_FORM_SECRET` | 又拍云「文件密钥 / 表单API密钥」（控制台 **功能配置 → 存储管理** 里设置；不填则上传降级为本地 dataURL） |
 
+> **图片显示无需备案域名**：本项目内置 `/img/*` 代理。把 `UPYUN_DOMAIN` 设为 `/img`、`UPYUN_SOURCE_URL` 设为又拍云 HTTP 源站（如 `http://jiazuo-upyun.test.upcdn.net`），图片即经你自己的 HTTPS Worker 中转显示，又拍云照常存图、管图。
 > 未配置又拍云（或缺少 `UPYUN_FORM_SECRET`）时，图片会用本地 dataURL 暂时存储（功能可用，但图片不跨设备同步）。
-> 配置后无需改代码，上传自动改走又拍云。
 > 注意：表单上传要求先在控制台开启「文件密钥」，否则上传会报 `form api disabled`。
+> 又拍云 `test.upcdn.net` 为测试域名（仅供测试，可能限速/回收），长期生产建议自备备案域名并改用 `https://img.你的域名.com`。
 
 ## 默认管理员账号（见 `migrations/0001_init.sql`）
 
