@@ -187,7 +187,7 @@
     border-radius: 16px;
     overflow: hidden;
     transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    cursor: default;
+    cursor: pointer;
     position: relative;
   }
   .work-card.admin { cursor: pointer; }
@@ -211,7 +211,7 @@
     opacity: 0;
     transition: opacity 0.3s;
   }
-  .work-card.admin:hover .work-img .overlay { opacity: 1; }
+  .work-card:hover .work-img .overlay { opacity: 1; }
   .work-info { padding: 18px 20px; }
   .work-info h3 {
     font-family: 'Noto Serif SC', serif;
@@ -305,6 +305,14 @@
     font-size: 12px;
     color: #b0a090;
     text-align: center;
+  }
+  .work-back .intro-text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #5a5048;
+    overflow-y: auto;
+    word-break: break-word;
   }
 
   /* Material Library */
@@ -474,7 +482,7 @@
   /* Form fields inside modal */
   .form-row { margin-bottom: 14px; }
   .form-row label { display: block; font-size: 13px; color: #8b7a6b; margin-bottom: 6px; }
-  .form-row input, .form-row select {
+  .form-row input, .form-row select, .form-row textarea {
     width: 100%;
     padding: 10px 12px;
     border: 1.5px solid #e0d6cc;
@@ -482,6 +490,8 @@
     font-size: 14px;
     outline: none;
     background: #fff;
+    font-family: inherit;
+    resize: vertical;
   }
   .form-row input:focus, .form-row select:focus { border-color: #c4b4a0; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -902,6 +912,10 @@
       <input type="number" id="workPrice" value="0" min="0" step="0.01" oninput="updateWorkCostPreview()">
     </div>
     <div class="form-row">
+      <label>作品介绍（访客点击卡片翻转后展示）</label>
+      <textarea id="workDesc" rows="3" placeholder="如：以阿富汗白玉为主石，寓意平安喜乐……"></textarea>
+    </div>
+    <div class="form-row">
       <label>作品图片（可多张，第一张为封面）</label>
       <div class="img-upload">
         <input type="file" id="workImage" accept="image/*" multiple onchange="onWorkImageChange(event)">
@@ -1080,6 +1094,7 @@
     const g = document.getElementById('gallery');
     g.innerHTML = state.works.map(w => {
       const admin = state.isAdmin;
+      // 管理员翻转看成本/利润；访客翻转看作品介绍
       const back = admin ? `
         <div class="work-back">
           <h4>📋 ${esc(w.name)} · 成本明细</h4>
@@ -1089,7 +1104,12 @@
             <div class="profit-row"><span>售价 ${fmt(w.price)}</span><span>利润 ${fmt(w.profit)}</span></div>
           </div>
           <div class="back-hint">点击返回 ←</div>
-        </div>` : '';
+        </div>` : `
+        <div class="work-back work-intro">
+          <h4>📝 ${esc(w.name)} · 介绍</h4>
+          <div class="intro-text">${w.description ? esc(w.description).replace(/\n/g, '<br>') : '<span style="color:#b0a090;">暂无介绍</span>'}</div>
+          <div class="back-hint">点击返回 ←</div>
+        </div>`;
       const costTag = admin ? `<div class="cost-tag">材料成本 <span>${fmt(w.cost)}</span> · 利润 <span>${fmt(w.profit)}</span></div>` : '';
       const actions = admin ? `<div class="admin-actions">
           <button onclick="event.stopPropagation();recordSale('${w.id}')">售出</button>
@@ -1102,7 +1122,7 @@
       const zoomBtn = cover ? `<button class="zoom-btn" onclick="event.stopPropagation();openLightbox('${w.id}')">🔍 放大</button>` : '';
       const countBadge = imgs.length > 1 ? `<span class="img-count">1/${imgs.length}</span>` : '';
       return `
-        <div class="work-card ${admin ? 'admin' : ''}" ${admin ? `onclick="this.classList.toggle('flipped')"` : ''}>
+        <div class="work-card" onclick="this.classList.toggle('flipped')">
           <div class="work-front">
             <div class="work-img" style="background:${esc(w.gradient)}">${photoHtml}${zoomBtn}${countBadge}<div class="overlay"></div></div>
             <div class="work-info">
@@ -1292,6 +1312,7 @@
       document.getElementById('workEmoji').value = w.emoji || '📿';
       document.getElementById('workPrice').value = w.price;
       document.getElementById('workGradient').value = w.gradient;
+      document.getElementById('workDesc').value = w.description || '';
       workImages = (Array.isArray(w.images) && w.images.length) ? [...w.images] : (w.imageUrl ? [w.imageUrl] : []);
       renderWorkImagePreviews();
       (w.components || []).forEach(c => {
@@ -1304,6 +1325,7 @@
       document.getElementById('workEmoji').value = '📿';
       document.getElementById('workPrice').value = '0';
       document.getElementById('workGradient').value = GRADIENT_PRESETS[Math.floor(Math.random()*GRADIENT_PRESETS.length)];
+      document.getElementById('workDesc').value = '';
       workImages = [];
       renderWorkImagePreviews();
     }
@@ -1341,7 +1363,8 @@
       gradient: document.getElementById('workGradient').value.trim() || GRADIENT_PRESETS[0],
       images: workImages,
       imageUrl: workImages[0] || '',
-      components
+      components,
+      description: document.getElementById('workDesc').value.trim()
     };
     if (!body.name) { alert('请填写作品名称'); return; }
     if (id) {

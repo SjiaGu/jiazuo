@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>串珠成本核算 · Pro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #1e293b;
+    background: #f1f5f9;
+    line-height: 1.5;
+  }
+  /* Sidebar layout */
+  .layout {
+    display: flex;
+    min-height: 100vh;
+  }
+  .sidebar {
+    width: 220px;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 24px 0;
+    flex-shrink: 0;
+  }
+  .sidebar-logo {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 16px;
+  }
+  .sidebar-logo h1 {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-logo h1 span {
+    background: #3b82f6;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #fff;
+  }
+  .nav-item {
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #94a3b8;
+    transition: all 0.15s;
+    border-right: 2px solid transparent;
+  }
+  .nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.03); }
+  .nav-item.active {
+    color: #60a5fa;
+    background: rgba(59,130,246,0.08);
+    border-right-color: #3b82f6;
+  }
+  .nav-item .count {
+    margin-left: auto;
+    background: #1e293b;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 8px;
+    color: #64748b;
+  }
+  .nav-section {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #475569;
+    padding: 16px 20px 6px;
+  }
+
+  .main {
+    flex: 1;
+    padding: 24px 28px;
+    overflow-y: auto;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .topbar h2 {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .topbar-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: #3b82f6;
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: #2563eb;
+    box-shadow: 0 2px 8px rgba(59,130,246,0.3);
+  }
+  .btn-outline {
+    background: transparent;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+  }
+  .btn-outline:hover {
+    border-color: #94a3b8;
+    background: #f8fafc;
+  }
+  .btn-danger {
+    background: #ef4444;
+    color: #fff;
+  }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-sm {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  /* Summary cards */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .summary-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px 20px;
+    border: 1px solid #e2e8f0;
+  }
+  .summary-card .s-label {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .summary-card .s-value {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .summary-card .s-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .summary-card .s-value.blue { color: #3b82f6; }
+  .summary-card .s-value.green { color: #22c55e; }
+  .summary-card .s-value.red { color: #ef4444; }
+
+  /* Quick calc sidebar */
+  .content-split {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 24px;
+  }
+
+  /* Table */
+  .table-wrap {
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    padding: 10px 16px;
+    font-weight: 500;
+    color: #64748b;
+    font-size: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  tr:hover td { background: #f8fafc; }
+  tr:last-child td { border-bottom: none; }
+  .mat-name {
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .tag-bead { background: #dbeafe; color: #1d4ed8; }
+  .tag-fitting { background: #fef3c7; color: #92400e; }
+  .tag-string { background: #fce7f3; color: #9d174d; }
+  .tag-tool { background: #e2e8f0; color: #334155; }
+  .stock-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stock-bar-track {
+    width: 60px;
+    height: 4px;
+    background: #e2e8f0;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stock-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  .num {
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-weight: 600;
+  }
+
+  .inline-edit {
+    width: 60px;
+    padding: 4px 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    font-size: 13px;
+    text-align: center;
+    outline: none;
+    font-family: inherit;
+  }
+  .inline-edit:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+  }
+
+  /* Cost calculator sidebar */
+  .calc-sidebar {
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    position: sticky;
+    top: 24px;
+  }
+  .calc-sidebar h3 {
+    font-size: 15px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .calc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .calc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #f8fafc;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .calc-row .calc-name { flex: 1; }
+  .calc-row .calc-qty {
+    width: 50px;
+    padding: 2px 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 13px;
+    outline: none;
+  }
+  .calc-row .calc-qty:focus { border-color: #3b82f6; }
+  .calc-row .calc-sub {
+    width: 60px;
+    text-align: right;
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-weight: 600;
+    color: #3b82f6;
+  }
+  .calc-divider {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 12px 0;
+  }
+  .calc-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .calc-total .amount { font-weight: 700; }
+  .calc-grand-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    font-weight: 700;
+    padding-top: 12px;
+    border-top: 2px solid #1e293b;
+    margin-bottom: 16px;
+  }
+  .calc-grand-total .amount { color: #3b82f6; }
+  .calc-profit {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 6px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .calc-profit .label { font-size: 13px; color: #166534; }
+  .calc-profit .amount { font-size: 20px; font-weight: 700; color: #16a34a; }
+  .calc-profit .amount.loss { color: #ef4444; }
+
+  .price-input-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .price-input-group input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    text-align: center;
+  }
+  .price-input-group input:focus { border-color: #3b82f6; }
+  .price-input-group span { font-size: 13px; color: #64748b; }
+
+  @media (max-width: 900px) {
+    .content-split { grid-template-columns: 1fr; }
+    .summary-row { grid-template-columns: repeat(2, 1fr); }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h1>🧵 BeadCalc <span>Pro</span></h1>
+      <div style="font-size:11px;color:#64748b;margin-top:4px;">串珠成本核算系统</div>
+    </div>
+    <div class="nav-section">主菜单</div>
+    <div class="nav-item active">
+      📦 材料库 <span class="count">48</span>
+    </div>
+    <div class="nav-item">
+      ✨ 作品管理 <span class="count">12</span>
+    </div>
+    <div class="nav-item">🧮 成本计算器</div>
+    <div class="nav-item">📊 利润分析</div>
+    <div class="nav-section">设置</div>
+    <div class="nav-item">⚙️ 材料分类</div>
+    <div class="nav-item">📤 数据导出</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <h2>📦 材料库存</h2>
+      <div class="topbar-actions">
+        <button class="btn btn-outline">🔍 搜索</button>
+        <button class="btn btn-outline">📥 导入</button>
+        <button class="btn btn-primary">+ 新增材料</button>
+      </div>
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="s-label">材料总数</div>
+        <div class="s-value blue">48</div>
+        <div class="s-sub">种材料</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">库存总成本</div>
+        <div class="s-value">¥2,860.50</div>
+        <div class="s-sub">按采购价</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">低库存预警</div>
+        <div class="s-value red">5</div>
+        <div class="s-sub">库存 ≤ 20 单位</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">本月消耗</div>
+        <div class="s-value green">¥326.50</div>
+        <div class="s-sub">已用于作品</div>
+      </div>
+    </div>
+
+    <div class="content-split">
+      <div>
+        <div class="table-wrap">
+          <div class="table-header">
+            <h3>材料清单</h3>
+            <div style="display:flex;gap:8px;">
+              <select style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:4px;font-size:12px;outline:none;">
+                <option>全部类型</option>
+                <option>珠子</option>
+                <option>线绳</option>
+                <option>配件</option>
+                <option>工具</option>
+              </select>
+              <select style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:4px;font-size:12px;outline:none;">
+                <option>库存排序</option>
+                <option>按数量 ↑</option>
+                <option>按数量 ↓</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>材料名称</th>
+                <th>类型</th>
+                <th>采购价</th>
+                <th>库存</th>
+                <th>单价</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#d4a574"></span>阿富汗白玉 8mm</div></td>
+                <td><span class="tag tag-bead">珠子</span></td>
+                <td>¥28.00 / 100颗</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num">320</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:80%;background:#22c55e;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥0.35</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#2d6a4f"></span>翡翠A货 6mm</div></td>
+                <td><span class="tag tag-bead">珠子</span></td>
+                <td>¥36.00 / 100颗</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num">85</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:42%;background:#eab308;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥1.20</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#8e44ad"></span>紫水晶碎石 6-8mm</div></td>
+                <td><span class="tag tag-bead">珠子</span></td>
+                <td>¥25.00 / 50颗</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num num">200</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:66%;background:#22c55e;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥0.50</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#c0392b"></span>红玛瑙 10mm</div></td>
+                <td><span class="tag tag-bead">珠子</span></td>
+                <td>¥24.00 / 100颗</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num">120</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:60%;background:#22c55e;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥0.80</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#c9a97e"></span>黄铜隔珠 3mm</div></td>
+                <td><span class="tag tag-fitting">配件</span></td>
+                <td>¥15.00 / 200颗</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num">500</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:100%;background:#22c55e;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥0.15</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#7f8c8d"></span>藏银隔片</div></td>
+                <td><span class="tag tag-fitting">配件</span></td>
+                <td>¥36.00 / 60个</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num">60</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:30%;background:#eab308;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥0.60</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#b0b0b0"></span>925银扣头</div></td>
+                <td><span class="tag tag-fitting">配件</span></td>
+                <td>¥63.00 / 18个</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num" style="color:#ef4444;">18</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:18%;background:#ef4444;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥3.50</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+              <tr>
+                <td><div class="mat-name"><span class="color-dot" style="background:#5a4d40"></span>弹力绳 0.8mm</div></td>
+                <td><span class="tag tag-string">线绳</span></td>
+                <td>¥15.00 / 30米</td>
+                <td>
+                  <div class="stock-bar">
+                    <span class="num">30</span>
+                    <div class="stock-bar-track"><div class="stock-bar-fill" style="width:30%;background:#eab308;"></div></div>
+                  </div>
+                </td>
+                <td class="num">¥0.50</td>
+                <td><button class="btn btn-sm btn-outline">+ 加入计算</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="padding:10px 16px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
+            <span>显示 8 / 48 条</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm btn-outline" disabled>‹</button>
+              <button class="btn btn-sm btn-primary">1</button>
+              <button class="btn btn-sm btn-outline">2</button>
+              <button class="btn btn-sm btn-outline">3</button>
+              <button class="btn btn-sm btn-outline">⋯</button>
+              <button class="btn btn-sm btn-outline">›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cost Calculator Sidebar -->
+      <div class="calc-sidebar">
+        <h3>🧮 成本计算器</h3>
+        <div class="calc-list">
+          <div class="calc-row">
+            <span class="color-dot" style="width:8px;height:8px;background:#d4a574;border-radius:50%;flex-shrink:0;"></span>
+            <span class="calc-name">阿富汗白玉 8mm</span>
+            <input type="number" class="calc-qty" value="12" min="0" oninput="recalc()">
+            <span style="font-size:11px;color:#94a3b8;">颗</span>
+            <span class="calc-sub" id="sub1">¥4.20</span>
+            <button onclick="this.parentElement.remove();recalc()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;">×</button>
+          </div>
+          <div class="calc-row">
+            <span class="color-dot" style="width:8px;height:8px;background:#2d6a4f;border-radius:50%;flex-shrink:0;"></span>
+            <span class="calc-name">翡翠A货 6mm</span>
+            <input type="number" class="calc-qty" value="8" min="0" oninput="recalc()">
+            <span style="font-size:11px;color:#94a3b8;">颗</span>
+            <span class="calc-sub" id="sub2">¥9.60</span>
+            <button onclick="this.parentElement.remove();recalc()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;">×</button>
+          </div>
+          <div class="calc-row">
+            <span class="color-dot" style="width:8px;height:8px;background:#c9a97e;border-radius:50%;flex-shrink:0;"></span>
+            <span class="calc-name">黄铜隔珠 3mm</span>
+            <input type="number" class="calc-qty" value="4" min="0" oninput="recalc()">
+            <span style="font-size:11px;color:#94a3b8;">颗</span>
+            <span class="calc-sub" id="sub3">¥0.60</span>
+            <button onclick="this.parentElement.remove();recalc()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;">×</button>
+          </div>
+          <div class="calc-row">
+            <span class="color-dot" style="width:8px;height:8px;background:#5a4d40;border-radius:50%;flex-shrink:0;"></span>
+            <span class="calc-name">弹力绳 0.8mm</span>
+            <input type="number" class="calc-qty" value="0.4" min="0" step="0.1" oninput="recalc()">
+            <span style="font-size:11px;color:#94a3b8;">米</span>
+            <span class="calc-sub" id="sub4">¥0.20</span>
+            <button onclick="this.parentElement.remove();recalc()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;">×</button>
+          </div>
+        </div>
+        <hr class="calc-divider">
+        <div class="calc-total">
+          <span>材料成本</span>
+          <span class="amount" id="materialCost">¥14.60</span>
+        </div>
+        <div class="price-input-group">
+          <span>售价</span>
+          <input type="number" value="68" id="sellPrice" oninput="recalc()">
+          <span>元</span>
+        </div>
+        <div class="calc-profit">
+          <div>
+            <div class="label">利润</div>
+            <div style="font-size:11px;color:#166534;">毛利率 78.5%</div>
+          </div>
+          <div class="amount" id="profitAmount">¥53.40</div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;">✅ 登记为作品</button>
+        <button class="btn btn-outline" style="width:100%;margin-top:8px;">📋 导出成本明细</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Prices per unit for calc rows
+  const prices = [0.35, 1.20, 0.15, 0.50];
+
+  function recalc() {
+    const rows = document.querySelectorAll('.calc-row');
+    let total = 0;
+    rows.forEach((row, i) => {
+      const qty = parseFloat(row.querySelector('.calc-qty').value) || 0;
+      const unitPrice = prices[i] || 0;
+      const subtotal = qty * unitPrice;
+      row.querySelector('.calc-sub').textContent = `¥${subtotal.toFixed(2)}`;
+      total += subtotal;
+    });
+    document.getElementById('materialCost').textContent = `¥${total.toFixed(2)}`;
+    
+    const sellPrice = parseFloat(document.getElementById('sellPrice').value) || 0;
+    const profit = sellPrice - total;
+    const profitEl = document.getElementById('profitAmount');
+    profitEl.textContent = `¥${profit.toFixed(2)}`;
+    profitEl.className = `amount ${profit < 0 ? 'loss' : ''}`;
+    
+    // Update margin
+    const margin = sellPrice > 0 ? ((profit / sellPrice) * 100).toFixed(1) : 0;
+    document.querySelector('.calc-profit div:last-child').textContent = `毛利率 ${margin}%`;
+  }
+
+  // Nav item click
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', function() {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // Table add-to-calc buttons
+  document.querySelectorAll('.btn-outline:contains("+ 加入计算")').forEach((btn, i) => {
+    btn.addEventListener('click', function() {
+      this.textContent = '✅ 已加入';
+    });
+  });
+</script>
+</body>
+</html>

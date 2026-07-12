@@ -82,7 +82,8 @@ function enrichWork(w, full, mmap) {
   const base = {
     id: w.id, name: w.name, emoji: w.emoji || '📿',
     gradient: w.gradient || 'linear-gradient(135deg,#c4b4a0,#d4c5b4)',
-    price, materialSummary, imageUrl: w.image_url || '', images
+    price, materialSummary, imageUrl: w.image_url || '', images,
+    description: w.description || ''
   };
   if (!full) return base;
   return { ...base, components, cost: round(cost), profit, margin };
@@ -147,13 +148,14 @@ async function handleApi(req, env, url) {
       const imgs = Array.isArray(b.images) ? b.images.filter(Boolean) : (b.imageUrl ? [b.imageUrl] : []);
       const imageUrl = imgs[0] || null;
       await env.DB.prepare(
-        `INSERT INTO works (id, name, emoji, gradient, price, image_url, created_at, components, images)
-         VALUES (?,?,?,?,?,?,?,?,?)`
+        `INSERT INTO works (id, name, emoji, gradient, price, image_url, created_at, components, images, description)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`
       ).bind(
         idw, b.name, b.emoji || '📿', b.gradient || 'linear-gradient(135deg,#c4b4a0,#d4c5b4)',
         Number(b.price) || 0, imageUrl, Date.now(),
         JSON.stringify((b.components || []).filter(c => c.materialId && Number(c.qty) > 0).map(c => ({ materialId: String(c.materialId), qty: Number(c.qty) }))),
-        JSON.stringify(imgs)
+        JSON.stringify(imgs),
+        String(b.description || '')
       ).run();
       // 做成作品：立即扣减对应材料库存（材料已离开仓库，变成作品）
       const comps = (b.components || []).filter(c => c.materialId && Number(c.qty) > 0);
@@ -178,6 +180,7 @@ async function handleApi(req, env, url) {
         if (b.gradient !== undefined) { sets.push('gradient=?'); binds.push(b.gradient); }
         if (b.price !== undefined) { sets.push('price=?'); binds.push(Number(b.price) || 0); }
         if (b.imageUrl !== undefined) { sets.push('image_url=?'); binds.push(b.imageUrl || null); }
+        if (b.description !== undefined) { sets.push('description=?'); binds.push(String(b.description || '')); }
         if (Array.isArray(b.images)) {
           const imgs = b.images.filter(Boolean);
           sets.push('images=?'); binds.push(JSON.stringify(imgs));
