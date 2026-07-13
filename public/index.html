@@ -586,11 +586,12 @@
   }
 
   /* 管理员专属模块默认隐藏 */
-  #materialsSection, #calcSection, #statsSection, #monthsSection { display: none; }
+  #materialsSection, #calcSection, #statsSection, #monthsSection, #ordersSection { display: none; }
   body.is-admin #materialsSection { display: block; }
   body.is-admin #calcSection { display: block; }
   body.is-admin #statsSection { display: block; }
   body.is-admin #monthsSection { display: block; }
+  body.is-admin #ordersSection { display: block; }
   .admin-only-count { display: none; }
   body.is-admin .admin-only-count { display: block; }
   body.is-admin .visitor-note { display: none; }
@@ -679,6 +680,45 @@
     position: absolute; bottom: 10px; right: 10px; z-index: 3;
     background: rgba(0,0,0,.5); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px;
   }
+  .work-img .order-btn {
+    position: absolute; top: 10px; left: 10px; z-index: 3;
+    background: rgba(196,180,160,.92); color: #fff; border: none; border-radius: 18px;
+    padding: 5px 11px; font-size: 12px; cursor: pointer; letter-spacing: 1px;
+  }
+  .work-img .order-btn:hover { background: #b0a090; }
+  .work-info .ordered-badge {
+    display: inline-block;
+    font-size: 12px;
+    color: #8a7a5a;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+  /* 订购弹窗 */
+  .order-info {
+    background: #faf7f3; border: 1px solid #ece5dd; border-radius: 12px;
+    padding: 16px 18px; font-size: 14px; line-height: 1.95; margin: 14px 0;
+  }
+  .order-info .wechat { font-weight: 600; color: #3a3430; font-size: 15px; }
+  .order-info .order-no { font-weight: 600; color: #6b5d50; word-break: break-all; }
+  .copy-btn {
+    margin-top: 10px; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
+    font-size: 13px; background: #c4b4a0; color: #fff;
+  }
+  .copy-btn:hover { background: #b0a090; }
+  .order-contact-label { font-size: 13px; color: #8b7a6b; margin: 6px 0 4px; }
+  .order-success-icon { font-size: 34px; text-align: center; }
+  /* 订单管理 */
+  .orders-toolbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 20px;
+  }
+  .orders-toolbar input[type="date"] { padding: 7px 12px; border: 1.5px solid #e0d6cc; border-radius: 8px; font-size: 13px; }
+  .orders-toolbar .spacer { flex: 1; }
+  .status-pill {
+    display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;
+  }
+  .status-ordered { background: #fdf3e7; color: #c08a3a; }
+  .status-placed { background: #eef3f8; color: #3a6ea0; }
+  .status-shipped { background: #eef5f0; color: #5a8f6a; }
 
   /* 作品表单多图预览 */
   .work-img-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
@@ -723,6 +763,7 @@
   <a class="nav-admin" onclick="scrollToSection('statsSection')">数据概览</a>
   <a class="nav-admin" onclick="scrollToSection('monthsSection')">利润报表</a>
   <a class="nav-admin" onclick="scrollToSection('upyunSection')">图片管理</a>
+  <a class="nav-admin" onclick="scrollToSection('ordersSection')">订单管理</a>
   <div class="nav-auth">
     <span id="adminBadge">管理员</span>
     <button id="loginBtn" onclick="openLogin()">管理员登录</button>
@@ -846,6 +887,34 @@
   <div class="footer">
     嘉 · 手作工坊 &nbsp;|&nbsp; 用心记录每一颗珠子 <span>✦</span>
   </div>
+
+  <!-- 订单管理 (admin) -->
+  <div id="ordersSection">
+    <div class="section-title">
+      <h2>订单管理</h2>
+      <div class="deco"></div>
+      <p>顾客订购 → 下单 → 发货，全流程跟踪</p>
+    </div>
+    <div class="orders-toolbar">
+      <label style="font-size:13px;color:#6b5d50;">起始日期</label>
+      <input type="date" id="orderFrom">
+      <label style="font-size:13px;color:#6b5d50;">结束日期</label>
+      <input type="date" id="orderTo">
+      <button class="btn-primary" style="padding:8px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;background:#c4b4a0;color:#fff;" onclick="refreshOrders()">查询</button>
+      <button class="btn-outline" style="padding:8px 18px;border:1.5px solid #ece5dd;border-radius:8px;cursor:pointer;font-size:13px;color:#8b7a6b;background:#fff;" onclick="resetOrderFilter()">重置</button>
+      <span class="spacer"></span>
+      <button class="btn-outline" style="padding:8px 18px;border:1.5px solid #ece5dd;border-radius:8px;cursor:pointer;font-size:13px;color:#8b7a6b;background:#fff;" onclick="exportOrdersCSV()">⬇ 导出 CSV</button>
+    </div>
+    <div class="report-box">
+      <table class="report-table">
+        <thead>
+          <tr><th>订单号</th><th>作品</th><th>联系方式</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+      <div id="ordersEmpty" style="text-align:center;color:#b0a090;padding:20px;display:none;">暂无订单</div>
+    </div>
+  </div>
 </div>
 
 <!-- Set Cover Modal -->
@@ -941,6 +1010,32 @@
     </div>
     <button class="btn btn-primary" onclick="saveWork()">保存作品</button>
     <button class="btn btn-outline" onclick="closeWorkModal()">取消</button>
+  </div>
+</div>
+
+<!-- Order Modal（顾客订购） -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <h2>🛒 订购：<span id="orderWorkName"></span></h2>
+    <div id="orderFormView">
+      <div class="modal-hint">确认后自动生成订单号，可一键复制给商家；联系方式选填。</div>
+      <div class="form-row">
+        <label>您的联系方式（选填，方便商家与您确认）</label>
+        <input type="text" id="orderContact" placeholder="微信 / 手机，可留空">
+      </div>
+      <button class="btn btn-primary" onclick="submitOrder()">确认订购</button>
+      <button class="btn btn-outline" onclick="closeOrder()">取消</button>
+    </div>
+    <div id="orderSuccessView" style="display:none;">
+      <div class="order-success-icon">✅</div>
+      <div class="order-info">
+        请添加微信 <span class="wechat">18628339331</span><br>
+        并将下方订单号转发给商家，联系购买：<br>
+        订单号：<span class="order-no" id="orderNoText"></span>
+      </div>
+      <button class="copy-btn" onclick="copyOrderInfo()">📋 一键复制订单信息</button>
+      <div style="margin-top:14px;"><button class="btn btn-outline" onclick="closeOrder()">完成</button></div>
+    </div>
   </div>
 </div>
 
@@ -1041,6 +1136,7 @@
     'linear-gradient(135deg,#2d6a4f,#52b788)',
     'linear-gradient(135deg,#7f8c8d,#bdc3c7)'
   ];
+  const STATUS_LABEL = { ordered: '订购', placed: '下单', shipped: '发货' };
 
   const state = {
     token: localStorage.getItem('jz_token') || '',
@@ -1080,7 +1176,7 @@
     if (state.isAdmin) document.getElementById('adminBadge').textContent = localStorage.getItem('jz_user') || '管理员';
     renderGradSwatches();
     await refreshWorks();
-    if (state.isAdmin) { await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales(); await refreshUpyun(); }
+    if (state.isAdmin) { await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales(); await refreshUpyun(); await refreshOrders(); }
   }
 
   async function refreshWorks() {
@@ -1113,22 +1209,25 @@
       const costTag = admin ? `<div class="cost-tag">材料成本 <span>${fmt(w.cost)}</span> · 利润 <span>${fmt(w.profit)}</span></div>` : '';
       const actions = admin ? `<div class="admin-actions">
           <button onclick="event.stopPropagation();recordSale('${w.id}')">售出</button>
+          <button onclick="event.stopPropagation();changePrice('${w.id}')">改价</button>
           <button onclick="event.stopPropagation();editWork('${w.id}')">编辑</button>
           <button onclick="event.stopPropagation();deleteWork('${w.id}')">删除</button>
         </div>` : '';
       const imgs = (w.images && w.images.length) ? w.images : (w.imageUrl ? [w.imageUrl] : []);
       const cover = imgs[0] || '';
       const photoHtml = cover ? `<img class="work-photo" src="${esc(cover)}" alt="${esc(w.name)}">` : `<span>${esc(w.emoji)}</span>`;
+      const orderBtn = `<button class="order-btn" onclick="event.stopPropagation();openOrder('${w.id}')">订购</button>`;
       const zoomBtn = cover ? `<button class="zoom-btn" onclick="event.stopPropagation();openLightbox('${w.id}')">🔍 放大</button>` : '';
       const countBadge = imgs.length > 1 ? `<span class="img-count">1/${imgs.length}</span>` : '';
       return `
         <div class="work-card" onclick="this.classList.toggle('flipped')">
           <div class="work-front">
-            <div class="work-img" style="background:${esc(w.gradient)}">${photoHtml}${zoomBtn}${countBadge}<div class="overlay"></div></div>
+            <div class="work-img" style="background:${esc(w.gradient)}">${photoHtml}${orderBtn}${zoomBtn}${countBadge}<div class="overlay"></div></div>
             <div class="work-info">
               <h3>${esc(w.name)}</h3>
               <div class="meta"><span>${esc(w.materialSummary)}</span><span class="price">${fmt(w.price)}</span></div>
               ${w.sold ? `<div class="sold-badge">🔥 已售 ${w.sold}</div>` : ''}
+              ${w.ordered ? `<div class="ordered-badge">🔖 订购 ${w.ordered}</div>` : ''}
               ${costTag}
               ${actions}
             </div>
@@ -1151,7 +1250,7 @@
       state.isAdmin = true;
       document.getElementById('adminBadge').textContent = username;
       applyAdminUI(); closeLogin();
-      await refreshWorks(); await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales();
+      await refreshWorks(); await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales(); await refreshOrders();
     } catch (e) { document.getElementById('loginErr').textContent = e.message; }
   }
   async function doLogout() {
@@ -1532,6 +1631,122 @@
       await refreshWorks(); await refreshMaterials(); await refreshStats(); await refreshMonths(); await refreshSales();
       alert('✅ 已记录售出（仅登记流水；库存已在做成作品时扣减，此处不再变动）。');
     } catch (e) { alert(e.message); }
+  }
+
+  // ---------- 顾客订购 ----------
+  let currentOrder = { workId: '', workName: '', orderNo: '', contact: '' };
+  function openOrder(workId) {
+    const w = state.works.find(x => x.id === workId);
+    if (!w) return;
+    currentOrder = { workId, workName: w.name, orderNo: '', contact: '' };
+    document.getElementById('orderWorkName').textContent = w.name;
+    document.getElementById('orderContact').value = '';
+    document.getElementById('orderFormView').style.display = 'block';
+    document.getElementById('orderSuccessView').style.display = 'none';
+    document.getElementById('orderModal').classList.add('show');
+  }
+  function closeOrder() { document.getElementById('orderModal').classList.remove('show'); }
+  async function submitOrder() {
+    const contact = document.getElementById('orderContact').value.trim();
+    try {
+      const { order } = await api('POST', '/api/orders', { workId: currentOrder.workId, contact });
+      currentOrder.orderNo = order.order_no;
+      currentOrder.contact = contact;
+      document.getElementById('orderNoText').textContent = order.order_no;
+      document.getElementById('orderFormView').style.display = 'none';
+      document.getElementById('orderSuccessView').style.display = 'block';
+    } catch (e) { alert('订购失败：' + e.message); }
+  }
+  function copyOrderInfo() {
+    const msg = `你好，我要订购【${currentOrder.workName}】\n订单号：${currentOrder.orderNo}\n请添加微信 18628339331 联系购买` +
+      (currentOrder.contact ? `\n我的联系方式：${currentOrder.contact}` : '');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(() => alert('已复制，去微信粘贴发送给商家吧～')).catch(() => prompt('复制失败，请手动复制：', msg));
+    } else {
+      prompt('请复制以下订单信息：', msg);
+    }
+  }
+
+  // ---------- 管理员：改价 ----------
+  async function changePrice(id) {
+    const w = state.works.find(x => x.id === id);
+    if (!w) return;
+    const np = parseFloat(prompt('修改「' + w.name + '」的售价（¥）：', w.price));
+    if (isNaN(np) || np < 0) return;
+    try {
+      await api('PUT', '/api/works/' + id, { price: round2(np) });
+      await refreshWorks();
+    } catch (e) { alert('改价失败：' + e.message); }
+  }
+  function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+
+  // ---------- 管理员：订单管理 ----------
+  async function refreshOrders() {
+    const from = document.getElementById('orderFrom').value;
+    const to = document.getElementById('orderTo').value;
+    let q = '';
+    if (from) q += '?from=' + new Date(from + 'T00:00:00+08:00').getTime();
+    if (to) q += (q ? '&' : '?') + 'to=' + new Date(to + 'T23:59:59+08:00').getTime();
+    try {
+      const { orders } = await api('GET', '/api/orders' + q);
+      renderOrders(orders || []);
+    } catch (e) {
+      document.getElementById('ordersBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#c06a5a;">加载失败：' + e.message + '</td></tr>';
+    }
+  }
+  function renderOrders(orders) {
+    const body = document.getElementById('ordersBody');
+    const empty = document.getElementById('ordersEmpty');
+    if (!orders.length) { body.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    body.innerHTML = orders.map(o => {
+      const pill = `<span class="status-pill status-${o.status}">${STATUS_LABEL[o.status] || o.status}</span>`;
+      let acts = '';
+      if (o.status === 'ordered') acts += `<button class="mini-btn" onclick="advanceOrder('${o.id}','placed')">下单</button>`;
+      if (o.status === 'placed') acts += `<button class="mini-btn" onclick="advanceOrder('${o.id}','shipped')">发货</button>`;
+      acts += `<button class="mini-btn del" onclick="deleteOrder('${o.id}')">删</button>`;
+      return `<tr>
+        <td>${esc(o.orderNo)}</td>
+        <td>${esc(o.workName)}</td>
+        <td>${esc(o.contact || '—')}</td>
+        <td>${pill}</td>
+        <td style="color:#b0a090;font-size:12px;">${new Date(o.createdAt).toLocaleString('zh-CN')}</td>
+        <td class="row-act">${acts}</td>
+      </tr>`;
+    }).join('');
+  }
+  async function advanceOrder(id, status) {
+    const label = STATUS_LABEL[status] || status;
+    const note = status === 'placed' ? '这会让作品的「已售」+1。' : status === 'shipped' ? '这将在利润报表中确认该笔利润。' : '';
+    if (!confirm('确认将订单标记为「' + label + '」？\n' + note)) return;
+    try {
+      await api('PUT', '/api/orders/' + id, { status });
+      await refreshOrders(); await refreshWorks(); await refreshMonths(); await refreshStats();
+    } catch (e) { alert('操作失败：' + e.message); }
+  }
+  async function deleteOrder(id) {
+    if (!confirm('确定删除该订单？\n若已下单/发货，对应的已售记录也会一并回滚。')) return;
+    try {
+      await api('DELETE', '/api/orders/' + id);
+      await refreshOrders(); await refreshWorks(); await refreshMonths(); await refreshStats();
+    } catch (e) { alert('删除失败：' + e.message); }
+  }
+  function resetOrderFilter() {
+    document.getElementById('orderFrom').value = '';
+    document.getElementById('orderTo').value = '';
+    refreshOrders();
+  }
+  function exportOrdersCSV() {
+    const from = document.getElementById('orderFrom').value;
+    const to = document.getElementById('orderTo').value;
+    let q = '?csv=1';
+    if (from) q += '&from=' + new Date(from + 'T00:00:00+08:00').getTime();
+    if (to) q += '&to=' + new Date(to + 'T23:59:59+08:00').getTime();
+    const t = authHeader()['Authorization'];
+    fetch('/api/orders' + q, { headers: { 'Authorization': t } })
+      .then(r => r.blob())
+      .then(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'orders.csv'; a.click(); URL.revokeObjectURL(u); })
+      .catch(() => alert('导出失败'));
   }
 
   // ---------- 月度利润报表 / 售出记录 ----------

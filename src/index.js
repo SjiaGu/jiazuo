@@ -3,6 +3,7 @@
 
 const SALT = 'jia_studio_salt_v2';
 const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000; // 7 天
+const STATUS_LABEL = { ordered: '订购', placed: '下单', shipped: '发货' };
 
 // ---------------- 工具 ----------------
 async function hashPassword(pw) {
@@ -19,6 +20,14 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+function csvResponse(rows, filename) {
+  const esc = v => { const s = (v === undefined || v === null) ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const headers = Object.keys(rows[0] || {});
+  const body = [headers.join(',')].concat(rows.map(r => headers.map(h => esc(r[h])).join(','))).join('\n');
+  return new Response('\uFEFF' + body, {
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + filename + '"', 'Cache-Control': 'no-store' }
   });
 }
 async function getBody(req) {
@@ -138,7 +147,10 @@ async function handleApi(req, env, url) {
       // 各作品累计售出数量
       const { results: soldRows } = await env.DB.prepare('SELECT work_id, SUM(quantity) AS sold FROM sales GROUP BY work_id').all();
       const soldMap = {}; soldRows.forEach(r => soldMap[r.work_id] = r.sold);
-      return json({ works: works.map(w => ({ ...enrichWork(w, full, mmap), sold: soldMap[w.id] || 0 })) });
+      // 各作品“待下单”的订购数量（status='ordered'）；下单后转入已售，不再计入订购
+      const { results: ordRows } = await env.DB.prepare("SELECT work_id, COUNT(*) AS cnt FROM orders WHERE status='ordered' GROUP BY work_id").all();
+      const orderedMap = {}; ordRows.forEach(r => orderedMap[r.work_id] = r.cnt);
+      return json({ works: works.map(w => ({ ...enrichWork(w, full, mmap), sold: soldMap[w.id] || 0, ordered: orderedMap[w.id] || 0 })) });
     }
     if (!user) return json({ error: '未授权，请先登录' }, 401);
     if (method === 'POST') {
@@ -207,6 +219,94 @@ async function handleApi(req, env, url) {
           ok: true,
           warn: '删除成功。该作品的用料不会自动回到库存——若只是拆开而非已售出，请手动把用料重新录入「仓库材料」。'
         });
+      }
+    }
+    return json({ error: '方法不允许' }, 405);
+  }
+
+  // 订单：顾客可公开“订购”；管理员可查询、推进状态（订购→下单→发货）、删除、导出 CSV
+  if (resource === 'orders') {
+    if (method === 'POST') {
+      // 顾客下单（公开，无需登录）
+      const b = await getBody(req);
+      if (!b.workId) return json({ error: '缺少作品' }, 400);
+      const w = await env.DB.prepare('SELECT * FROM works WHERE id=?').bind(b.workId).first();
+      if (!w) return json({ error: '作品不存在' }, 404);
+      const now = Date.now();
+      // 订单号：年月日 + 作品名 + 当日序号（按中国时区）
+      const ld = new Date(now + 8 * 3600 * 1000);
+      const ymd = '' + ld.getUTCFullYear() + String(ld.getUTCMonth() + 1).padStart(2, '0') + String(ld.getUTCDate()).padStart(2, '0');
+      const dayStart = Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), ld.getUTCDate()) - 8 * 3600 * 1000;
+      const dayEnd = dayStart + 86400000;
+      const { results: cntRows } = await env.DB.prepare('SELECT COUNT(*) AS c FROM orders WHERE created_at >= ? AND created_at < ?').bind(dayStart, dayEnd).all();
+      const seq = (cntRows[0] && cntRows[0].c || 0) + 1;
+      const orderNo = ymd + '-' + w.name + '-' + String(seq).padStart(3, '0');
+      const id = newId('o');
+      await env.DB.prepare(
+        `INSERT INTO orders (id, order_no, work_id, work_name, contact, status, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?)`
+      ).bind(id, orderNo, w.id, w.name, b.contact ? String(b.contact).slice(0, 200) : null, 'ordered', now, now).run();
+      return json({ ok: true, order: { id, order_no: orderNo } }, 201);
+    }
+
+    // 以下操作需管理员登录
+    if (!user) return json({ error: '未授权，请先登录' }, 401);
+
+    if (method === 'GET') {
+      const from = url.searchParams.get('from');
+      const to = url.searchParams.get('to');
+      let where = '1=1', binds = [];
+      if (from) { where += ' AND created_at >= ?'; binds.push(Number(from)); }
+      if (to) { where += ' AND created_at <= ?'; binds.push(Number(to)); }
+      const { results } = await env.DB.prepare('SELECT * FROM orders WHERE ' + where + ' ORDER BY created_at DESC').bind(...binds).all();
+      const list = results.map(o => ({
+        id: o.id, orderNo: o.order_no, workId: o.work_id, workName: o.work_name,
+        contact: o.contact || '', status: o.status, createdAt: o.created_at, updatedAt: o.updated_at, saleId: o.sale_id
+      }));
+      if (url.searchParams.get('csv') === '1') {
+        const rows = list.map(o => ({
+          '订单号': o.orderNo, '作品': o.workName, '联系方式': o.contact, '状态': STATUS_LABEL[o.status] || o.status,
+          '创建时间': new Date(o.createdAt).toLocaleString('zh-CN'), '更新时间': new Date(o.updatedAt).toLocaleString('zh-CN')
+        }));
+        return csvResponse(rows, 'orders_' + (new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)) + '.csv');
+      }
+      return json({ orders: list });
+    }
+
+    if (id) {
+      if (method === 'PUT') {
+        const b = await getBody(req);
+        const target = b.status;
+        const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(id).first();
+        if (!o) return json({ error: '订单不存在' }, 404);
+        const now = Date.now();
+        // 仅允许单向推进：ordered → placed → shipped
+        if (target === 'placed' && o.status === 'ordered') {
+          // 下单：已售 +1（写入一笔售出流水，利润在发货时确认/计入）
+          const w = await env.DB.prepare('SELECT * FROM works WHERE id=?').bind(o.work_id).first();
+          const { results: mats } = await env.DB.prepare('SELECT * FROM materials').all();
+          const mmap = {}; mats.forEach(m => mmap[m.id] = m);
+          const e = enrichWork(w, true, mmap);
+          const sid = newId('s');
+          await env.DB.prepare('INSERT INTO sales (id, work_id, quantity, unit_price, unit_cost, sold_at) VALUES (?,?,?,?,?,?)')
+            .bind(sid, w.id, 1, e.price, e.cost, now).run();
+          await env.DB.prepare('UPDATE orders SET status=?, sale_id=?, updated_at=? WHERE id=?').bind('placed', sid, now, id).run();
+          return json({ ok: true, status: 'placed' });
+        }
+        if (target === 'shipped' && o.status === 'placed') {
+          // 发货：确认利润（售出流水已在“下单”时写入，此处仅标记发货）
+          await env.DB.prepare('UPDATE orders SET status=?, updated_at=? WHERE id=?').bind('shipped', now, id).run();
+          return json({ ok: true, status: 'shipped' });
+        }
+        return json({ error: '不允许的状态变更（仅支持 订购→下单→发货）' }, 400);
+      }
+      if (method === 'DELETE') {
+        const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(id).first();
+        if (!o) return json({ error: '订单不存在' }, 404);
+        // 若已下单/发货，删除订单需同步回滚已售（删除对应售出流水）
+        if (o.sale_id) await env.DB.prepare('DELETE FROM sales WHERE id=?').bind(o.sale_id).run();
+        await env.DB.prepare('DELETE FROM orders WHERE id=?').bind(id).run();
+        return json({ ok: true });
       }
     }
     return json({ error: '方法不允许' }, 405);
