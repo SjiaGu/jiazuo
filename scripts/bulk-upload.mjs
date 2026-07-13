@@ -8,7 +8,8 @@
 //   - 大类名写入作品的 category 字段（访客可按大类筛选）。
 //   - 介绍默认【人工手写】：上传完成后会导出封面清单 scripts/.covers-manifest.json，
 //     由人工逐张看封面图写介绍，再用 scripts/apply-descriptions.mjs 写回。
-//   - 可选：若配置了 VISION_API_KEY，会用【封面图】自动生成一句中文介绍（跳过人工步骤）。
+//   - 可选：若配置了 VISION_API_KEY + VISION_BASE_URL（OpenAI 兼容视觉 API），
+//     会用【封面图】按你设定的提示词生成介绍并自动提取作品名（AI 名字优先于文件夹名）。
 //
 // 用法：
 //   ADMIN_PASS=你的密码 \
@@ -65,20 +66,29 @@ async function uploadImage(filePath, token) {
   return { url: j.fileUrl, data };
 }
 
-async function generateDescription(imgBase64) {
+async function visionDescribe(imgBase64) {
   const r = await fetch(VISION_BASE_URL, {
     method: 'POST',
     headers: { 'Authorization': 'Bearer ' + VISION_API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: VISION_MODEL,
       messages: [{ role: 'user', content: [
-        { type: 'text', text: '请用一句简短优美的中文（不超过40字）描述这件手作饰品，突出材质与风格，不要提及价格。' },
+        { type: 'text', text: '识别珠宝，做文字介绍，并生成一个不超过四个汉字的名字：\n材质\n疗愈功效\n五行属性\n对应脉轮' },
         { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + imgBase64 } }
-      ] }]
+      ] }],
+      max_tokens: 1024
     })
   });
   const j = await r.json();
-  return (j.choices && j.choices[0] && j.choices[0].message.content || '').trim();
+  if (j.error) throw new Error('Vision API: ' + JSON.stringify(j.error));
+  const text = (j.choices && j.choices[0] && j.choices[0].message.content || '').trim();
+  // 提取名字：找 "名字：XXX" 或 "名称：XXX" 或行首 2-4 字
+  let name = '';
+  for (const line of text.split('\n')) {
+    const m = line.match(/^.*?名字[：:]\s*["「]?([^"」\n]{1,4})["」]?/);
+    if (m) { name = m[1]; break; }
+  }
+  return { description: text, aiName: name };
 }
 
 function listDirs(root) {
@@ -126,27 +136,29 @@ async function main() {
       }
       if (!urls.length) { skipped++; continue; }
 
-      let description;
+      let description, aiName;
       if (VISION_API_KEY && coverData) {
-        try { description = await generateDescription(coverData); desc++; }
+        try { const r = await visionDescribe(coverData); description = r.description; aiName = r.aiName; desc++; }
         catch (e) { console.log(`  ⚠️ ${cat}/${name}: 生成介绍失败(${e.message})，留空`); }
       }
 
-      if (existing.has(name)) {
-        const w = existing.get(name);
+      const workName = aiName || name; // AI 提取的名字优先，没有则用文件夹名
+      if (existing.has(name) || existing.has(workName)) {
+        const w = existing.get(name) || existing.get(workName);
         const body = { images: urls, category: cat };
         if (description) body.description = description;
+        if (aiName && aiName !== w.name) body.name = aiName; // 改名
         await api('PUT', '/works/' + w.id, token, body);
-        console.log(`🔄 ${cat}/${name}: 更新 ${urls.length} 张图片${description ? ' + 介绍' : ''}`);
+        console.log(`🔄 ${cat}/${name}${aiName ? ' → '+aiName : ''}: 更新 ${urls.length} 张图片${description ? ' + 介绍' : ''}`);
         updated++;
-        manifest.push({ name, category: cat, coverLocal: imgs[0], coverUrl: urls[0], description: description || (w.description || '') });
+        manifest.push({ name: aiName || name, category: cat, coverLocal: imgs[0], coverUrl: urls[0], description: description || (w.description || '') });
       } else {
-        const body = { name, category: cat, images: urls, price: DEFAULT_PRICE };
+        const body = { name: workName, category: cat, images: urls, price: DEFAULT_PRICE };
         if (description) body.description = description;
         const w = await api('POST', '/works', token, body);
-        console.log(`✨ ${cat}/${name}: 新建作品(¥${DEFAULT_PRICE}) + ${urls.length} 张图片${description ? ' + 介绍' : ''}`);
+        console.log(`✨ ${cat}/${name}${aiName ? ' → '+aiName : ''}: 新建作品(¥${DEFAULT_PRICE}) + ${urls.length} 张图片${description ? ' + 介绍' : ''}`);
         created++;
-        manifest.push({ name, category: cat, coverLocal: imgs[0], coverUrl: urls[0], description: description || '' });
+        manifest.push({ name: workName, category: cat, coverLocal: imgs[0], coverUrl: urls[0], description: description || '' });
       }
     }
   }

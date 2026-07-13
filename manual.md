@@ -187,12 +187,16 @@ node scripts/bulk-upload.mjs /绝对路径/图片根目录
 ADMIN_PASS=你的密码 node scripts/apply-descriptions.mjs
 ```
 
-### 可选：改用视觉 API 自动生成
-若配置了 `VISION_API_KEY`（OpenAI 兼容接口），上传时会自动用**封面图**生成介绍并直接写入，跳过上述人工步骤：
+### 可选：用视觉 API 自动生成介绍 + 作品名
+若配置了视觉 API（OpenAI 兼容接口，如 SiliconFlow），上传时会自动用**封面图**生成完整介绍（材质 / 疗愈功效 / 五行属性 / 对应脉轮），并提取不超过四个汉字的**作品名**（AI 名字优先于文件夹名）：
 ```bash
-ADMIN_PASS=密码 VISION_API_KEY=sk-xxx VISION_MODEL=gpt-4o-mini \
+ADMIN_PASS=密码 \
+VISION_API_KEY=sk-xxx \
+VISION_BASE_URL=https://api.siliconflow.cn/v1/chat/completions \
+VISION_MODEL=Qwen/Qwen3-VL-8B-Instruct \
 node scripts/bulk-upload.mjs /绝对路径/图片根目录
 ```
+不配置 `VISION_API_KEY` 时跳过视觉分析，导出封面清单后人工写介绍。
 
 > 提示：批量上传只处理图片与基础字段（名称 / 分类 / 封面 / 介绍）。材料配方、成本、精确售价等仍建议在网页端「编辑作品」中补充，以便成本利润核算准确。
 
