@@ -6,11 +6,12 @@
 //     作品文件夹内的图片按文件名排序，第一张为封面。
 //   - 若线上已存在同名作品，则更新其图片；否则自动新建作品（默认售价 888，封面取第一张图）。
 //   - 大类名写入作品的 category 字段（访客可按大类筛选）。
-//   - 可选：若配置了视觉 API，会用【封面图】自动生成一句中文介绍写入 description。
+//   - 介绍默认【人工手写】：上传完成后会导出封面清单 scripts/.covers-manifest.json，
+//     由人工逐张看封面图写介绍，再用 scripts/apply-descriptions.mjs 写回。
+//   - 可选：若配置了 VISION_API_KEY，会用【封面图】自动生成一句中文介绍（跳过人工步骤）。
 //
 // 用法：
 //   ADMIN_PASS=你的密码 \
-//   [VISION_API_KEY=xxx VISION_MODEL=gpt-4o-mini] \
 //   node scripts/bulk-upload.mjs /path/to/图片根目录
 //
 // 依赖：Node >= 18（使用内置 fetch，无需安装包）。
@@ -20,6 +21,7 @@ const ADMIN_USER = process.env.ADMIN_USER || 'sjia';
 const ADMIN_PASS = process.env.ADMIN_PASS || '';
 const ROOT_DIR = process.argv[2];
 const DEFAULT_PRICE = Number(process.env.DEFAULT_PRICE || 888);
+const MANIFEST_PATH = new URL('./.covers-manifest.json', import.meta.url).pathname;
 
 const VISION_API_KEY = process.env.VISION_API_KEY || '';
 const VISION_BASE_URL = process.env.VISION_BASE_URL || 'https://api.openai.com/v1/chat/completions';
@@ -104,6 +106,7 @@ async function main() {
   console.log(`📂 发现 ${categories.length} 个大类: ${categories.join(' / ')}`);
 
   let created = 0, updated = 0, skipped = 0, desc = 0;
+  const manifest = [];
   for (const cat of categories) {
     const catDir = path.join(ROOT_DIR, cat);
     const workFolders = listDirs(catDir);
@@ -136,16 +139,22 @@ async function main() {
         await api('PUT', '/works/' + w.id, token, body);
         console.log(`🔄 ${cat}/${name}: 更新 ${urls.length} 张图片${description ? ' + 介绍' : ''}`);
         updated++;
+        manifest.push({ name, category: cat, coverLocal: imgs[0], coverUrl: urls[0], description: description || (w.description || '') });
       } else {
         const body = { name, category: cat, images: urls, price: DEFAULT_PRICE };
         if (description) body.description = description;
-        await api('POST', '/works', token, body);
+        const w = await api('POST', '/works', token, body);
         console.log(`✨ ${cat}/${name}: 新建作品(¥${DEFAULT_PRICE}) + ${urls.length} 张图片${description ? ' + 介绍' : ''}`);
         created++;
+        manifest.push({ name, category: cat, coverLocal: imgs[0], coverUrl: urls[0], description: description || '' });
       }
     }
   }
+
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
   console.log(`\n完成：新建 ${created} / 更新 ${updated} / 跳过 ${skipped}（其中自动生成介绍 ${desc} 条）`);
+  console.log(`📝 封面清单已导出：${MANIFEST_PATH}`);
+  if (!VISION_API_KEY) console.log('   接下来人工逐张看封面图写介绍，再运行 scripts/apply-descriptions.mjs');
 }
 
 main().catch(e => { console.error('💥', e.message); process.exit(1); });

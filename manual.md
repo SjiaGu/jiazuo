@@ -172,14 +172,27 @@ node scripts/bulk-upload.mjs /绝对路径/图片根目录
 ```
 脚本会自动：登录 → 遍历两级文件夹 → 把每张图上传到 R2 → 若线上已有同名作品则更新其图片，否则**新建作品**（默认售价 888、封面取首图、分类取上层文件夹名）。最后打印「新建 / 更新 / 跳过」统计。
 
-### 可选：用封面图自动生成文字介绍
-若配置了视觉 API（如 OpenAI 兼容接口），脚本会用每件作品的**封面图**自动生成一句中文介绍并写入「作品介绍」：
+### 第三步：人工写介绍（推荐）
+默认**不**自动生成介绍。上传完成后脚本会导出一份封面清单 `scripts/.covers-manifest.json`，每条含 `name`（作品名）、`category`（大类）、`coverLocal`（封面本地路径）、`coverUrl`（封面线上地址）。
+
+由人工（AI 助理）逐张查看 `coverLocal` 对应的封面图，为每件作品写一句中文介绍，整理成 `scripts/.descriptions.json`：
+```json
+{
+  "星河入梦": "以青金石为主石，银珠点缀，似星河倾泻腕间。",
+  "月白": "月光石配淡水珍珠，清冷温润，适合日常佩戴。"
+}
+```
+再运行写回脚本（按作品名匹配）：
 ```bash
-ADMIN_PASS=密码 \
-VISION_API_KEY=sk-xxx VISION_MODEL=gpt-4o-mini \
+ADMIN_PASS=你的密码 node scripts/apply-descriptions.mjs
+```
+
+### 可选：改用视觉 API 自动生成
+若配置了 `VISION_API_KEY`（OpenAI 兼容接口），上传时会自动用**封面图**生成介绍并直接写入，跳过上述人工步骤：
+```bash
+ADMIN_PASS=密码 VISION_API_KEY=sk-xxx VISION_MODEL=gpt-4o-mini \
 node scripts/bulk-upload.mjs /绝对路径/图片根目录
 ```
-不配置 `VISION_API_KEY` 时跳过此步，介绍留空，之后可在网页「编辑作品」里补填。
 
 > 提示：批量上传只处理图片与基础字段（名称 / 分类 / 封面 / 介绍）。材料配方、成本、精确售价等仍建议在网页端「编辑作品」中补充，以便成本利润核算准确。
 
