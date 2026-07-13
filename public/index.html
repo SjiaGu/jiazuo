@@ -177,6 +177,19 @@
   }
 
   /* Gallery */
+  .cat-filter {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 0 0 26px;
+  }
+  .cat-chip {
+    border: 1.5px solid #ece5dd; background: #fff; color: #8b7a6b;
+    padding: 7px 18px; border-radius: 20px; cursor: pointer; font-size: 13px; transition: all .15s;
+  }
+  .cat-chip:hover { border-color: #c4b4a0; color: #6b5d50; }
+  .cat-chip.active { background: #c4b4a0; border-color: #c4b4a0; color: #fff; }
+  .cat-tag {
+    display: inline-block; font-size: 12px; color: #a08a6a; background: #f3ede4;
+    padding: 2px 10px; border-radius: 10px; margin: 4px 0 2px;
+  }
   .gallery {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -790,7 +803,36 @@
     <button class="admin-only-btn" style="padding:8px 20px;border:none;border-radius:8px;cursor:pointer;font-size:13px;background:#c4b4a0;color:#fff;" onclick="openWorkModal()">+ 录入作品</button>
   </div>
 
+  <div class="cat-filter" id="catFilter"></div>
   <div class="gallery" id="gallery"></div>
+
+  <!-- 订单管理 (admin) -->
+  <div id="ordersSection">
+    <div class="section-title">
+      <h2>订单管理</h2>
+      <div class="deco"></div>
+      <p>顾客订购 → 下单 → 发货，全流程跟踪</p>
+    </div>
+    <div class="orders-toolbar">
+      <label style="font-size:13px;color:#6b5d50;">起始日期</label>
+      <input type="date" id="orderFrom">
+      <label style="font-size:13px;color:#6b5d50;">结束日期</label>
+      <input type="date" id="orderTo">
+      <button class="btn-primary" style="padding:8px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;background:#c4b4a0;color:#fff;" onclick="refreshOrders()">查询</button>
+      <button class="btn-outline" style="padding:8px 18px;border:1.5px solid #ece5dd;border-radius:8px;cursor:pointer;font-size:13px;color:#8b7a6b;background:#fff;" onclick="resetOrderFilter()">重置</button>
+      <span class="spacer"></span>
+      <button class="btn-outline" style="padding:8px 18px;border:1.5px solid #ece5dd;border-radius:8px;cursor:pointer;font-size:13px;color:#8b7a6b;background:#fff;" onclick="exportOrdersCSV()">⬇ 导出 CSV</button>
+    </div>
+    <div class="report-box">
+      <table class="report-table">
+        <thead>
+          <tr><th>订单号</th><th>作品</th><th>联系方式</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+      <div id="ordersEmpty" style="text-align:center;color:#b0a090;padding:20px;display:none;">暂无订单</div>
+    </div>
+  </div>
 
   <!-- Material Library (admin) -->
   <div id="materialsSection">
@@ -886,34 +928,6 @@
 
   <div class="footer">
     嘉 · 手作工坊 &nbsp;|&nbsp; 用心记录每一颗珠子 <span>✦</span>
-  </div>
-
-  <!-- 订单管理 (admin) -->
-  <div id="ordersSection">
-    <div class="section-title">
-      <h2>订单管理</h2>
-      <div class="deco"></div>
-      <p>顾客订购 → 下单 → 发货，全流程跟踪</p>
-    </div>
-    <div class="orders-toolbar">
-      <label style="font-size:13px;color:#6b5d50;">起始日期</label>
-      <input type="date" id="orderFrom">
-      <label style="font-size:13px;color:#6b5d50;">结束日期</label>
-      <input type="date" id="orderTo">
-      <button class="btn-primary" style="padding:8px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;background:#c4b4a0;color:#fff;" onclick="refreshOrders()">查询</button>
-      <button class="btn-outline" style="padding:8px 18px;border:1.5px solid #ece5dd;border-radius:8px;cursor:pointer;font-size:13px;color:#8b7a6b;background:#fff;" onclick="resetOrderFilter()">重置</button>
-      <span class="spacer"></span>
-      <button class="btn-outline" style="padding:8px 18px;border:1.5px solid #ece5dd;border-radius:8px;cursor:pointer;font-size:13px;color:#8b7a6b;background:#fff;" onclick="exportOrdersCSV()">⬇ 导出 CSV</button>
-    </div>
-    <div class="report-box">
-      <table class="report-table">
-        <thead>
-          <tr><th>订单号</th><th>作品</th><th>联系方式</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
-        </thead>
-        <tbody id="ordersBody"></tbody>
-      </table>
-      <div id="ordersEmpty" style="text-align:center;color:#b0a090;padding:20px;display:none;">暂无订单</div>
-    </div>
   </div>
 </div>
 
@@ -1143,7 +1157,8 @@
     username: localStorage.getItem('jz_user') || '',
     isAdmin: false,
     works: [],
-    materials: []
+    materials: [],
+    categoryFilter: '全部'
   };
 
   function esc(s) {
@@ -1186,9 +1201,21 @@
     renderGallery();
   }
 
+  function buildCatFilter() {
+    const cats = ['全部', ...Array.from(new Set(state.works.map(w => w.category).filter(Boolean)))];
+    const bar = document.getElementById('catFilter');
+    if (cats.length <= 1) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    bar.innerHTML = cats.map(c => `<button class="cat-chip ${state.categoryFilter === c ? 'active' : ''}" onclick="filterCat('${esc(c)}')">${esc(c)}</button>`).join('');
+  }
+
+  function filterCat(c) { state.categoryFilter = c; renderGallery(); }
+
   function renderGallery() {
     const g = document.getElementById('gallery');
-    g.innerHTML = state.works.map(w => {
+    buildCatFilter();
+    const list = state.works.filter(w => state.categoryFilter === '全部' || !state.categoryFilter || w.category === state.categoryFilter);
+    g.innerHTML = list.map(w => {
       const admin = state.isAdmin;
       // 管理员翻转看成本/利润；访客翻转看作品介绍
       const back = admin ? `
@@ -1225,6 +1252,7 @@
             <div class="work-img" style="background:${esc(w.gradient)}">${photoHtml}${orderBtn}${zoomBtn}${countBadge}<div class="overlay"></div></div>
             <div class="work-info">
               <h3>${esc(w.name)}</h3>
+              ${w.category ? `<div class="cat-tag">${esc(w.category)}</div>` : ''}
               <div class="meta"><span>${esc(w.materialSummary)}</span><span class="price">${fmt(w.price)}</span></div>
               ${w.sold ? `<div class="sold-badge">🔥 已售 ${w.sold}</div>` : ''}
               ${w.ordered ? `<div class="ordered-badge">🔖 订购 ${w.ordered}</div>` : ''}
@@ -1235,6 +1263,7 @@
           ${back}
         </div>`;
     }).join('') || '<p style="grid-column:1/-1;text-align:center;color:#b0a090;">暂无作品</p>';
+    if (!list.length) g.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#b0a090;">该分类下暂无作品</p>';
   }
 
   // ---------- 登录 / 退出 ----------
@@ -1744,8 +1773,13 @@
     if (to) q += '&to=' + new Date(to + 'T23:59:59+08:00').getTime();
     const t = authHeader()['Authorization'];
     fetch('/api/orders' + q, { headers: { 'Authorization': t } })
-      .then(r => r.blob())
-      .then(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'orders.csv'; a.click(); URL.revokeObjectURL(u); })
+      .then(r => {
+        const disp = r.headers.get('Content-Disposition') || '';
+        const m = disp.match(/filename="?([^"]+)"?/);
+        const fname = m ? m[1] : 'orders.csv';
+        return r.blob().then(b => ({ b, fname }));
+      })
+      .then(({ b, fname }) => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = fname; a.click(); URL.revokeObjectURL(u); })
       .catch(() => alert('导出失败'));
   }
 

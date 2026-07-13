@@ -33,6 +33,11 @@ function csvResponse(rows, filename) {
 async function getBody(req) {
   try { return await req.json(); } catch { return {}; }
 }
+function cnStamp(d) {
+  const x = new Date((d || Date.now()) + 8 * 3600 * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return x.getUTCFullYear() + p(x.getUTCMonth() + 1) + p(x.getUTCDate()) + '_' + p(x.getUTCHours()) + p(x.getUTCMinutes()) + p(x.getUTCSeconds());
+}
 function getToken(req) {
   const h = req.headers.get('Authorization') || '';
   return h.startsWith('Bearer ') ? h.slice(7) : '';
@@ -92,7 +97,7 @@ function enrichWork(w, full, mmap) {
     id: w.id, name: w.name, emoji: w.emoji || '📿',
     gradient: w.gradient || 'linear-gradient(135deg,#c4b4a0,#d4c5b4)',
     price, materialSummary, imageUrl: w.image_url || '', images,
-    description: w.description || ''
+    description: w.description || '', category: w.category || ''
   };
   if (!full) return base;
   return { ...base, components, cost: round(cost), profit, margin };
@@ -160,14 +165,14 @@ async function handleApi(req, env, url) {
       const imgs = Array.isArray(b.images) ? b.images.filter(Boolean) : (b.imageUrl ? [b.imageUrl] : []);
       const imageUrl = imgs[0] || null;
       await env.DB.prepare(
-        `INSERT INTO works (id, name, emoji, gradient, price, image_url, created_at, components, images, description)
-         VALUES (?,?,?,?,?,?,?,?,?,?)`
+        `INSERT INTO works (id, name, emoji, gradient, price, image_url, created_at, components, images, description, category)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)`
       ).bind(
         idw, b.name, b.emoji || '📿', b.gradient || 'linear-gradient(135deg,#c4b4a0,#d4c5b4)',
         Number(b.price) || 0, imageUrl, Date.now(),
         JSON.stringify((b.components || []).filter(c => c.materialId && Number(c.qty) > 0).map(c => ({ materialId: String(c.materialId), qty: Number(c.qty) }))),
         JSON.stringify(imgs),
-        String(b.description || '')
+        String(b.description || ''), String(b.category || '')
       ).run();
       // 做成作品：立即扣减对应材料库存（材料已离开仓库，变成作品）
       const comps = (b.components || []).filter(c => c.materialId && Number(c.qty) > 0);
@@ -193,6 +198,7 @@ async function handleApi(req, env, url) {
         if (b.price !== undefined) { sets.push('price=?'); binds.push(Number(b.price) || 0); }
         if (b.imageUrl !== undefined) { sets.push('image_url=?'); binds.push(b.imageUrl || null); }
         if (b.description !== undefined) { sets.push('description=?'); binds.push(String(b.description || '')); }
+        if (b.category !== undefined) { sets.push('category=?'); binds.push(String(b.category || '')); }
         if (Array.isArray(b.images)) {
           const imgs = b.images.filter(Boolean);
           sets.push('images=?'); binds.push(JSON.stringify(imgs));
@@ -268,7 +274,7 @@ async function handleApi(req, env, url) {
           '订单号': o.orderNo, '作品': o.workName, '联系方式': o.contact, '状态': STATUS_LABEL[o.status] || o.status,
           '创建时间': new Date(o.createdAt).toLocaleString('zh-CN'), '更新时间': new Date(o.updatedAt).toLocaleString('zh-CN')
         }));
-        return csvResponse(rows, 'orders_' + (new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)) + '.csv');
+        return csvResponse(rows, 'orders_' + cnStamp() + '.csv');
       }
       return json({ orders: list });
     }
