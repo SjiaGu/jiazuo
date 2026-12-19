@@ -6,7 +6,7 @@ compatibility_date = "2025-07-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "jia_studio"
-database_id = "f3706783-e9f5-4d96-b8bb-7eb76ccee2d3"
+database_id = "072a68f0-04a4-4719-967c-51a394d61498"
 
 # 静态资源（前端 index.html 等放在 public/）
 [assets]
