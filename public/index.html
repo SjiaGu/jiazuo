@@ -5129,5 +5129,165 @@ html body .faq details[open] summary::after{content:''!important;transform:trans
   setTimeout(run,800); setTimeout(run,2000);
 })();
 </script>
+<style id="identity-regular-centered-slogan-bold">
+/* 头衔不用加粗、真正居中；可佩戴的旅行日记加粗为主标语 */
+html body .hero .hero-slogan{
+  font-weight:800!important;
+  text-align:center!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+html body .hero .cred{
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  width:100%!important;
+  text-align:center!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+html body .hero .cred-txt{
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  margin:0 auto!important;
+  padding-left:0!important;
+  text-align:center!important;
+  font-weight:400!important;
+}
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{
+  font-weight:400!important;
+}
+</style>
+<style id="identity-english-optical-center">
+/* 身份行末尾全角括号右侧留白使墨迹中心左偏约3.5px；整体右移，与上方英文标语墨迹中心对齐 */
+html body .hero .cred-txt{transform:translateX(3.5px)!important}
+</style>
+<style id="slogan-semibold-identity-deep-brown-coffee">
+/* 设计判断：主标语保留半粗锚定首屏，不用800重粗；头衔深棕咖与深绯主标语形成轻层级，并向中间靠拢 */
+html body .hero .hero-slogan{font-weight:650!important;color:#5D0002!important}
+html body .hero .cred-txt{gap:8px!important;letter-spacing:.02em!important;color:#4A2E22!important}
+html body .hero .cred-txt span,html body .hero .cred-txt b{font-weight:400!important;color:#4A2E22!important}
+</style>
+<style id="identity-deep-brown-less-red">
+/* 头衔去红：深棕咖 #3A2C22，同时覆盖 -webkit-text-fill-color，避免旧深绯填充色残留 */
+html body .hero .cred,
+html body .hero .cred-txt,
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{
+  color:#3A2C22!important;
+  -webkit-text-fill-color:#3A2C22!important;
+}
+</style>
+<style id="whole-slogan-lockup-brown-coffee-less-red">
+/* 整组标语去红：主标语深棕咖，英文与头衔同族稍浅；只改文字组合，Logo标志本身不动 */
+html body .hero .hero-slogan{
+  color:#3B281C!important;
+  -webkit-text-fill-color:#3B281C!important;
+  font-weight:650!important;
+}
+html body .hero .hero-en,
+html body .hero .hero-by{
+  color:#4C3828!important;
+  -webkit-text-fill-color:#4C3828!important;
+}
+html body .hero .cred,
+html body .hero .cred-txt,
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{
+  color:#4C3828!important;
+  -webkit-text-fill-color:#4C3828!important;
+  font-weight:400!important;
+}
+</style>
+<style id="revert-original-slight-red-slogan-light-bold">
+/* 回到截图原字体与微红深绯；只让主标语轻微加粗，其余排版不动 */
+html body .hero .hero-slogan{
+  color:#5D0002!important;
+  -webkit-text-fill-color:#5D0002!important;
+  font-weight:700!important;
+}
+html body .hero .hero-en,
+html body .hero .hero-by,
+html body .hero .cred,
+html body .hero .cred-txt,
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{
+  color:#5D0002!important;
+  -webkit-text-fill-color:#5D0002!important;
+}
+html body .hero .cred-txt,
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{font-weight:400!important}
+</style>
+<style id="slogan-color-balance-english-regular">
+/* 平衡颜色：由深绯 #5D0002 收向棕咖 #4E241C，保留微红暖意不过红；英文不加粗，恢复原字重 */
+html body .hero .hero-slogan{
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+  font-weight:700!important;
+}
+html body .hero .hero-en,
+html body .hero .hero-by{
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+}
+html body .hero .cred,
+html body .hero .cred-txt,
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+  font-weight:400!important;
+}
+</style>
+
+<style id="restore-original-slogan-font">
+/* 恢复原字体：整组回到内嵌 SPlusSerif 原字重，避免手机因加粗回退系统黑体；只保留颜色平衡与居中 */
+html body .hero .hero-slogan,
+html body .hero .hero-en,
+html body .hero .hero-by,
+html body .hero .cred,
+html body .hero .cred-txt,
+html body .hero .cred-txt span,
+html body .hero .cred-txt b{
+  font-family:'SPlusSerif','Noto Serif SC','Songti SC',serif!important;
+  font-synthesis:none!important;
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+  text-shadow:none!important;
+}
+html body .hero .hero-slogan{font-size:20.5px!important;font-weight:500!important;letter-spacing:4.5px!important;text-indent:4.5px!important;line-height:1.35!important;margin-top:16px!important;text-align:center!important}
+html body .hero .hero-en{font-size:9.5px!important;font-weight:400!important;letter-spacing:2.1px!important;text-indent:2.1px!important;line-height:1.4!important;margin-top:9px!important;text-align:center!important}
+html body .hero .hero-by{font-size:9.5px!important;font-weight:400!important;letter-spacing:4px!important;text-indent:4px!important;line-height:1.4!important;margin-top:6px!important;text-align:center!important}
+html body .hero .cred-txt{font-size:12px!important;font-weight:400!important;letter-spacing:.02em!important;gap:8px!important}
+html body .hero .cred-txt span,html body .hero .cred-txt b{font-weight:400!important}
+</style>
+
+<style id="nav-color-unify-slogan-balanced">
+/* 目录与上方标语统一：选中「读懂水晶」、短横线、「为你定制」同用标语平衡色 #4E241C（深绯与棕咖之间，不过红）；其余目录字、胶囊底与金框不动 */
+html body .nav a.active:not(#__nu1):not(#__nu2):not(#__nu3):not(#__nu4):not(#__nu5):not(#__nu6):not(#__nu7):not(#__nu8):not(#__nu9):not(#__nu10){
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+  background-image:linear-gradient(#4E241C,#4E241C)!important;
+  background-size:30px 2px!important;
+  background-position:center calc(100% - 5px)!important;
+  background-repeat:no-repeat!important;
+}
+html body .nav a.nav-custom:not(#__nu1):not(#__nu2):not(#__nu3):not(#__nu4):not(#__nu5):not(#__nu6):not(#__nu7):not(#__nu8):not(#__nu9):not(#__nu10){
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+}
+html body .nav a:hover:not(#__nu1):not(#__nu2):not(#__nu3):not(#__nu4):not(#__nu5){
+  color:#4E241C!important;
+  -webkit-text-fill-color:#4E241C!important;
+}
+</style>
+
+<style id="slogan-slightly-bolder-same-serif">
+/* 主标语有点太细：保留原内嵌 SPlusSerif 字形与平衡色，只以同色微描边加厚一点，不切粗体档、不换字体；英文与头衔不动 */
+html body .hero .hero-slogan{-webkit-text-stroke:.35px #4E241C!important}
+</style>
 </body>
 </html>
