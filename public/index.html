@@ -4983,5 +4983,75 @@ html body .footer-auth{margin-top:14px!important}
 html body #loginBtn,html body #logoutBtn,html body #adminBadge{opacity:.82!important;color:#A98A68!important;background:transparent!important;border:none!important;box-shadow:none!important;font-size:10px!important;line-height:1.5!important;letter-spacing:1.5px!important;padding:5px 6px!important;cursor:pointer!important}
 html body #loginBtn:hover,html body #loginBtn:focus-visible,html body #logoutBtn:hover,html body #logoutBtn:focus-visible{opacity:1!important;color:#5D0002!important}
 </style>
+
+<style id="works-width-align">
+/* 作品区左右与其它板块统一：标题线、子类、作品网格外沿与读懂水晶/为你定制/理念/联系面板外沿齐平。
+   原问题：作品区外框虽对齐，内层又缩 20px（手机14px），且藏地物语单独窄一圈，看起来比上下板块窄。 */
+html body #gallery:not(#__wa1):not(#__wa2):not(#__wa3){
+  padding-left:0!important;padding-right:0!important;
+  margin-left:0!important;margin-right:0!important;box-sizing:border-box!important}
+html body .cat-section:not(#__wa1):not(#__wa2):not(#__wa3){
+  margin-left:0!important;margin-right:0!important;
+  padding-left:0!important;padding-right:0!important;box-sizing:border-box!important}
+html body .cat-section .cat-head:not(#__wa1):not(#__wa2),
+html body .cat-section .cat-grid:not(#__wa1):not(#__wa2),
+html body .cat-section .sub-row:not(#__wa1):not(#__wa2){
+  width:100%!important;max-width:none!important;
+  margin-left:0!important;margin-right:0!important;box-sizing:border-box!important}
+@media(max-width:640px){
+  /* 手机：其它板块外沿 x=20、宽335，作品区同步内收6px对齐 */
+  html body #gallery:not(#__wa1):not(#__wa2):not(#__wa3){
+    margin-left:6px!important;margin-right:6px!important}
+}
+</style>
+
+<style id="instant-nav-contact-fix">
+/* 点击即达：取消全站平滑长滚动，避免目录/甄选长距离拖拉延迟 */
+html{scroll-behavior:auto!important}
+</style>
+<script id="instant-nav-contact-fix-script">
+(function(){
+  function jumpTo(el){
+    if(!el)return;
+    var nav=document.querySelector('.nav');
+    var off=(nav?nav.offsetHeight:0)+8;
+    var y=el.getBoundingClientRect().top+window.scrollY-off;
+    window.scrollTo({top:Math.max(0,y),behavior:'instant'});
+  }
+  window.scrollToSection=function(id){
+    jumpTo(document.getElementById(id));
+    document.querySelectorAll('.nav a').forEach(function(a){
+      a.classList.toggle('active',(a.getAttribute('onclick')||'').indexOf("'"+id+"'")>-1);
+    });
+  };
+  var _filterCat=window.filterCat;
+  window.filterCat=function(c){
+    if(typeof state!=='undefined')state.categoryFilter=c;
+    document.querySelectorAll('.nav a[data-cat]').forEach(function(a){a.classList.toggle('active',a.dataset.cat===c);});
+    jumpTo(document.querySelector('.cat-section[data-cat="'+c+'"]'));
+  };
+  function popContact(){
+    if(typeof closeArt==='function')closeArt();
+    document.body.style.overflow='';
+    if(typeof openJieyuan==='function'){
+      openJieyuan(null);
+      var w=document.getElementById('jyWork');
+      if(w)w.textContent='S+ 为你甄选';
+    }else{
+      jumpTo(document.getElementById('contactSection'));
+    }
+  }
+  window.popSplusContact=popContact;
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('button,a');
+    if(!btn)return;
+    var t=(btn.textContent||'').replace(/\s+/g,'');
+    if(t.indexOf('帮你甄选')>-1||t.indexOf('帮我甄选')>-1){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      popContact();
+    }
+  },true);
+})();
+</script>
 </body>
 </html>
