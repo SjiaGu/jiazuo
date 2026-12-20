@@ -5403,5 +5403,33 @@ html body #workDetail .wd-gallery{aspect-ratio:3/4!important;width:100%!importan
 html body #workDetail .wd-gallery img{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;display:block!important}
 html body #workDetail .wd-thumbs img{width:45px!important;height:60px!important;object-fit:cover!important}
 </style>
+<style id="splus-detail-controls-visible">
+/* 详情关闭键/左右箭头：奶油圆底，深浅图上都清楚（压过全站透明底规则） */
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-close,
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-nav{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  padding:0!important;margin:0!important;border-radius:50%!important;
+  background:rgba(254,251,244,.95)!important;background-color:rgba(254,251,244,.95)!important;background-image:none!important;
+  border:1px solid rgba(169,133,72,.75)!important;color:#5A1F1F!important;opacity:1!important;
+  box-shadow:0 2px 10px rgba(36,22,17,.28)!important;text-shadow:none!important;
+  font-family:Georgia,'Times New Roman',serif!important;line-height:1!important;cursor:pointer!important;
+  -webkit-tap-highlight-color:transparent;
+}
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-close{
+  position:absolute!important;top:10px!important;right:10px!important;z-index:8!important;
+  font-size:26px!important;font-weight:700!important;
+}
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-nav{
+  position:absolute!important;top:50%!important;transform:translateY(-50%)!important;z-index:8!important;
+  font-size:28px!important;font-weight:700!important;
+}
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-prev{left:10px!important}
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-next{right:10px!important}
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-close:active,
+html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-nav:active{
+  background:rgba(242,231,211,.98)!important;background-color:rgba(242,231,211,.98)!important;
+}
+</style>
 </body>
 </html>
