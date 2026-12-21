@@ -5438,5 +5438,215 @@ html body #workDetail:not(#__dc_a):not(#__dc_b):not(#__dc_c):not(#__dc_d) .wd-na
   background:transparent!important;background-color:transparent!important;opacity:.65!important;
 }
 </style>
+<style id="splus-reorder-style">
+#reorderBtn{display:none}
+body.is-admin #reorderBtn{display:inline-block;opacity:.82;color:#A98A68;background:transparent;border:none;box-shadow:none;font-size:10px;line-height:1.5;letter-spacing:1.5px;padding:5px 6px;cursor:pointer}
+body.is-admin #reorderBtn:hover,body.is-admin #reorderBtn:focus-visible{opacity:1;color:#5D0002}
+#reorderSection{display:none;max-width:560px;margin:26px auto;padding:18px 14px 24px;background:#F2E7D3;border:1px solid #d8c39c;border-radius:14px;color:#4E241C}
+body.is-admin #reorderSection.open{display:block}
+#reorderSection h2{font-size:18px;letter-spacing:3px;text-align:center;margin:2px 0 6px;font-weight:600}
+#reorderSection .ro-sub{font-size:12.5px;color:#8a6d4f;text-align:center;line-height:1.8;margin-bottom:12px}
+#reorderSection .ro-bar{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+#reorderSection .ro-bar button{border:1px solid #b99b6d;background:#F7EDD8;color:#4E241C;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+#reorderSection .ro-bar button.on{background:#4E241C;color:#F7EDD8}
+#reorderSection .ro-bar button.ro-save{background:#96604F;color:#fff;border-color:#96604F}
+#roList .ro-row{display:flex;align-items:center;gap:11px;background:#F7EDD8;border:1px solid #d8c39c;border-radius:12px;padding:8px 10px;margin:8px 0;touch-action:pan-y}
+#roList .ro-row.ro-drag{opacity:.96;box-shadow:0 14px 30px rgba(78,36,28,.32);border-color:#96604F;z-index:60;will-change:top}
+#roList .ro-placeholder{border:1.5px dashed #b99b6d;border-radius:12px;margin:8px 0;background:rgba(185,155,109,.14)}
+body.ro-dragging{overscroll-behavior:none}
+#roList .ro-row img{width:45px;height:60px;object-fit:cover;border-radius:7px;pointer-events:none;-webkit-user-drag:none}
+#roList .ro-num{width:24px;text-align:center;color:#A98548;font-size:13px}
+#roList .ro-meta{flex:1;min-width:0}
+#roList .ro-name{font-size:15px;letter-spacing:1px}
+#roList .ro-mat{font-size:11.5px;color:#93765a;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roList .ro-handle{font-size:24px;color:#8a6d3f;width:46px;height:58px;flex:0 0 46px;display:flex;align-items:center;justify-content:center;background:#F2E7D3;border:1px solid #d8c39c;border-radius:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:inherit}
+#roList .ro-handle:active{background:#E4CFA8}
+#roList .ro-mv{display:flex;flex-direction:column;gap:4px}
+#roList .ro-mv button{width:38px;height:30px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid #d8c39c;background:#fff8ea;border-radius:7px;color:#6b4a35;font-size:13px;cursor:pointer}
+#roToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#4E241C;color:#F7EDD8;padding:11px 18px;border-radius:999px;font-size:13px;transition:.3s;z-index:999;pointer-events:none;max-width:92vw;text-align:center}
+#roToast.show{transform:translateX(-50%)}
+</style>
+<section id="reorderSection" aria-label="作品顺序管理">
+  <h2>作品顺序管理</h2>
+  <div class="ro-sub">仅管理员可见 · 按住右侧 ☰ 不松手，上下拖到想要的位置松开<br>或点 ↑ ↓ 微调，拖完点「保存顺序」</div>
+  <div class="ro-bar" id="roBar"></div>
+  <div id="roList"></div>
+</section>
+<div id="roToast"></div>
+<script id="splus-reorder-script">
+(function(){
+  var DEFAULT_IDS=['zangdi27','zangdi26','zangdi25','zangdi24','zangdi23','zangdi22','zangdi21','zangdi05','zangdi12','zangdi01','zangdi07','zangdi08','zangdi10','zangdi11','zangdi06','zangdi20','zangdi02','zangdi03','zangdi13','zangdi14','zangdi15','zangdi17','zangdi18','zangdi19','zangdi04','zangdi09','zangdi16'];
+  var manual=null, filter='全部', list=[], dragging=false;
+  function zangdiWorks(){
+    try{ return (state.works||[]).filter(function(w){return w.category==='藏地物语';}); }catch(e){ return []; }
+  }
+  function defaultSort(a,b){
+    var ia=DEFAULT_IDS.indexOf(a.id), ib=DEFAULT_IDS.indexOf(b.id);
+    if(ia<0&&ib<0) return (a.seq||999)-(b.seq||999);
+    if(ia<0) return -1; /* 新作品不在默认表：排分组最前 */
+    if(ib<0) return 1;
+    return ia-ib;
+  }
+  function applyOrder(){
+    var ws=zangdiWorks(); if(!ws.length) return false;
+    if(manual&&manual.length){
+      var pos={}; manual.forEach(function(id,i){pos[id]=i;});
+      ws.forEach(function(w){ if(pos[w.id]!==undefined) w.seq=1000+pos[w.id]; });
+      /* 不在手动顺序里的新作品保留原 seq（<1000），自动在前 */
+    }else{
+      ws.slice().sort(defaultSort).forEach(function(w,i){ if(DEFAULT_IDS.indexOf(w.id)>=0) w.seq=100+i; });
+    }
+    try{ renderGallery(); }catch(e){}
+    return true;
+  }
+  function toast(t){ var el=document.getElementById('roToast'); el.textContent=t; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},2400); }
+  function visible(){ return list.filter(function(w){return filter==='全部'||w.sub===filter;}); }
+  function esc2(s){ return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function renderBar(){
+    var bar=document.getElementById('roBar');
+    bar.innerHTML=['全部','项链','手串'].map(function(f){return '<button type="button" class="'+(f===filter?'on':'')+'" data-ro-filter="'+f+'">'+f+'</button>';}).join('')
+      +'<button type="button" id="roReset">恢复默认</button><button type="button" class="ro-save" id="roSave">保存顺序</button><button type="button" id="roClose">收起</button>';
+    bar.querySelectorAll('[data-ro-filter]').forEach(function(b){ b.addEventListener('click',function(){filter=b.getAttribute('data-ro-filter');renderList();}); });
+    document.getElementById('roReset').addEventListener('click',resetOrder);
+    document.getElementById('roSave').addEventListener('click',saveOrder);
+    document.getElementById('roClose').addEventListener('click',function(){document.getElementById('reorderSection').classList.remove('open');});
+  }
+  function renderList(){
+    renderBar();
+    var box=document.getElementById('roList');
+    box.innerHTML=visible().map(function(w,i){
+      var img=w.thumb||(w.images&&w.images[0])||w.imageUrl||'';
+      return '<div class="ro-row" data-id="'+esc2(w.id)+'"><div class="ro-num">'+(i+1)+'</div>'
+        +(img?'<img src="'+esc2(img)+'" alt="">':'')
+        +'<div class="ro-meta"><div class="ro-name">'+esc2(w.name)+'</div><div class="ro-mat">'+esc2(w.sub||'')+' · '+esc2(w.materialSummary||w.material||'')+'</div></div>'
+        +'<div class="ro-mv"><button type="button" class="ro-mvbtn" data-id="'+esc2(w.id)+'" data-d="-1" aria-label="上移">↑</button><button type="button" class="ro-mvbtn" data-id="'+esc2(w.id)+'" data-d="1" aria-label="下移">↓</button></div>'
+        +'<button type="button" class="ro-handle" aria-label="按住拖动排序">☰</button></div>';
+    }).join('');
+    bindDrag();
+  }
+  function openManager(){
+    if(!document.body.classList.contains('is-admin')) return;
+    var ws=zangdiWorks().slice().sort(function(a,b){return (a.seq||999)-(b.seq||999);});
+    list=ws;
+    var sec=document.getElementById('reorderSection');
+    sec.classList.add('open'); renderList();
+    sec.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function move(id,d){
+    var v=visible(), i=v.findIndex(function(w){return w.id===id;}), j=i+d;
+    if(i<0||j<0||j>=v.length) return;
+    var a=list.indexOf(v[i]), b=list.indexOf(v[j]), t=list[a]; list[a]=list[b]; list[b]=t;
+    renderList();
+  }
+  function syncFromDom(){
+    var ids=[].map.call(document.querySelectorAll('#roList .ro-row'),function(r){return r.getAttribute('data-id');});
+    var vis=visible(), byId={}; list.forEach(function(w){byId[w.id]=w;});
+    var k=0;
+    list=list.map(function(w){ return vis.indexOf(w)>=0 ? byId[ids[k++]] : w; });
+    renderList();
+  }
+  function bindDrag(){
+    document.querySelectorAll('#roList .ro-mvbtn').forEach(function(b){
+      b.addEventListener('click',function(){ move(b.getAttribute('data-id'), +b.getAttribute('data-d')); });
+    });
+    document.querySelectorAll('#roList .ro-handle').forEach(function(h){
+      function start(e){
+        if(dragging) return;
+        var pt=(e.touches&&e.touches[0])||e;
+        if(pt.clientY===undefined) return;
+        e.preventDefault(); dragging=true;
+        var box=document.getElementById('roList');
+        var el=h.closest('.ro-row'), rect=el.getBoundingClientRect(), startY=pt.clientY;
+        var ph=document.createElement('div'); ph.className='ro-placeholder'; ph.style.height=rect.height+'px';
+        el.after(ph);
+        el.classList.add('ro-drag'); document.body.classList.add('ro-dragging');
+        el.style.position='fixed'; el.style.left=rect.left+'px'; el.style.top=rect.top+'px'; el.style.width=rect.width+'px'; el.style.margin='0';
+        try{ if(e.pointerId!==undefined) h.setPointerCapture(e.pointerId); }catch(_){}
+        function onMove(ev){
+          var p=(ev.touches&&ev.touches[0])||ev; if(p.clientY===undefined) return;
+          ev.preventDefault();
+          el.style.top=(rect.top+(p.clientY-startY))+'px';
+          if(p.clientY<80) window.scrollBy(0,-10); else if(p.clientY>window.innerHeight-80) window.scrollBy(0,10);
+          var sib=[].slice.call(box.querySelectorAll('.ro-row:not(.ro-drag)'));
+          var after=sib.find(function(x){ return p.clientY < x.getBoundingClientRect().top + x.offsetHeight/2; });
+          if(after) box.insertBefore(ph,after); else box.appendChild(ph);
+        }
+        function onEnd(ev){
+          ev.preventDefault();
+          document.removeEventListener('pointermove',onMove); document.removeEventListener('touchmove',onMove);
+          document.removeEventListener('pointerup',onEnd); document.removeEventListener('pointercancel',onEnd);
+          document.removeEventListener('touchend',onEnd); document.removeEventListener('touchcancel',onEnd);
+          box.insertBefore(el,ph); ph.remove();
+          el.classList.remove('ro-drag'); document.body.classList.remove('ro-dragging');
+          el.removeAttribute('style'); dragging=false; syncFromDom();
+        }
+        document.addEventListener('pointermove',onMove,{passive:false});
+        document.addEventListener('touchmove',onMove,{passive:false});
+        document.addEventListener('pointerup',onEnd,{passive:false});
+        document.addEventListener('pointercancel',onEnd,{passive:false});
+        document.addEventListener('touchend',onEnd,{passive:false});
+        document.addEventListener('touchcancel',onEnd,{passive:false});
+      }
+      h.addEventListener('pointerdown',start,{passive:false});
+      h.addEventListener('touchstart',start,{passive:false});
+    });
+  }
+  async function putOrder(ids){
+    var token=''; try{ token=localStorage.getItem('jz_token')||''; }catch(e){}
+    var r=await fetch('/api/order',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({ids:ids})});
+    var d={}; try{ d=await r.json(); }catch(e){}
+    if(!r.ok) throw new Error(d.error||('保存失败 ('+r.status+')'));
+    return d;
+  }
+  async function saveOrder(){
+    try{
+      var ids=list.map(function(w){return w.id;});
+      await putOrder(ids);
+      manual=ids; applyOrder();
+      toast('顺序已保存，访客页按新顺序显示');
+    }catch(e){ toast(e.message||'保存失败，请重新登录再试'); }
+  }
+  async function resetOrder(){
+    try{
+      await putOrder([]);
+      manual=null;
+      list=list.slice().sort(defaultSort);
+      applyOrder(); renderList();
+      toast('已恢复默认顺序（新传在前、同类相邻）');
+    }catch(e){ toast(e.message||'恢复失败，请重新登录再试'); }
+  }
+  function installEntry(){
+    var auth=document.querySelector('.footer-auth');
+    if(auth&&!document.getElementById('reorderBtn')){
+      var b=document.createElement('button');
+      b.id='reorderBtn'; b.type='button'; b.textContent='顺序管理';
+      b.addEventListener('click',openManager);
+      auth.appendChild(b);
+    }
+    var sec=document.getElementById('reorderSection');
+    var footer=document.querySelector('.footer');
+    if(sec&&footer&&sec.parentNode!==footer.parentNode) footer.parentNode.insertBefore(sec,footer);
+  }
+  installEntry();
+  /* 拉取手动顺序并应用；失败回退默认，不空白。登录/退出后 refreshWorks 会重置 seq，轮询补应用。 */
+  fetch('/api/order').then(function(r){ return r.ok?r.json():null; }).then(function(d){
+    if(d&&Array.isArray(d.order)&&d.order.length) manual=d.order;
+    var tries=0;
+    var iv=setInterval(function(){
+      tries++;
+      if(applyOrder()||tries>40) clearInterval(iv);
+    },250);
+  }).catch(function(){});
+  var lastKey='';
+  setInterval(function(){
+    var ws=zangdiWorks(); if(!ws.length) return;
+    var sorted=ws.slice().sort(function(a,b){return (a.seq||999)-(b.seq||999);});
+    var key=sorted.map(function(w){return w.id;}).join(',');
+    var want=manual&&manual.length?manual.filter(function(id){return ws.some(function(w){return w.id===id;});}).join(','):'';
+    if(want&&key.indexOf(want)!==0&&key!==lastKey){ lastKey=key; applyOrder(); }
+  },1500);
+})();
+</script>
+
 </body>
 </html>
