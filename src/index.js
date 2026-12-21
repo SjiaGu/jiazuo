@@ -141,6 +141,28 @@ async function handleApi(req, env, url) {
 
   const user = await getUser(env, getToken(req));
 
+
+  // 作品显示顺序：GET 公开读；PUT 仅管理员保存（work_order 小表，只存顺序）
+  if (resource === 'order') {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS work_order (id TEXT PRIMARY KEY, sort INTEGER NOT NULL)').run();
+    if (method === 'GET') {
+      const { results } = await env.DB.prepare('SELECT id FROM work_order ORDER BY sort ASC').all();
+      return json({ order: results.map(r => r.id) });
+    }
+    if (method === 'PUT') {
+      if (!user) return json({ error: '未授权，请先登录' }, 401);
+      const b = await getBody(req);
+      if (!Array.isArray(b.ids) || b.ids.length > 500) return json({ error: '顺序数据不合法' }, 400);
+      const ids = [...new Set(b.ids.map(x => String(x)))];
+      if (ids.some(x => !/^[A-Za-z0-9_-]{1,64}$/.test(x))) return json({ error: '顺序数据不合法' }, 400);
+      const stmts = [env.DB.prepare('DELETE FROM work_order')];
+      ids.forEach((x, i) => stmts.push(env.DB.prepare('INSERT INTO work_order (id, sort) VALUES (?,?)').bind(x, i)));
+      await env.DB.batch(stmts);
+      return json({ ok: true, order: ids });
+    }
+    return json({ error: '方法不允许' }, 405);
+  }
+
   // 作品：GET 公开（带 token 返回完整含成本/利润）
   if (resource === 'works') {
     if (method === 'GET') {
