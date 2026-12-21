@@ -5726,5 +5726,10 @@ html body .nav a.nav-custom:not(#__nl1):not(#__nl2):not(#__nl3):not(#__nl4):not(
   if(typeof state!=='undefined'&&state.works&&state.works.length)renderGallery();
 })();
 </script>
+<style id="splus-close-follow">
+/* 详情/文章关闭键吸顶跟随：滚动到底仍可见可点，样式不变 */
+html body #workDetail:not(#__cf_a):not(#__cf_b):not(#__cf_c):not(#__cf_d):not(#__cf_e) .wd-close{position:fixed!important;top:28px!important;right:max(22px,calc(50vw - 310px))!important;z-index:2200!important}
+html body #artOverlay .art-close{position:fixed!important;top:calc(6% + 12px)!important;right:max(24px,calc(50vw - 316px))!important;z-index:10000!important;float:none!important}
+</style>
 </body>
 </html>
